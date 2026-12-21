@@ -172,7 +172,80 @@ class EventCoverageWindows:
         )
 
 
+class VisualChangeWindows:
+    spec = OperatorSpec(
+        "window.visual_change", "window",
+        "Maximize summed start-to-result RGB change.", ("visual_change",)
+    )
+
+    def select(self, candidates, request):
+        ordered = _candidates(candidates, request)
+        if any(w.visual_change is None for w in ordered):
+            raise ValueError("visual_change is required")
+        indices = _select_intervals(
+            ordered, request.count, lambda i, j: ordered[i].visual_change,
+            request.anchor_endpoints,
+        )
+        return Selection(self.spec, tuple(
+            Selected(ordered[i], ordered[i].visual_change, ("rgb_change",))
+            for i in indices
+        ))
+
+
+class ActionDiversityWindows:
+    spec = OperatorSpec(
+        "window.action_diversity", "window",
+        "Feasible farthest-first sampling of normalized bimanual actions.",
+        ("action_feature",),
+    )
+
+    def select(self, candidates, request):
+        ordered = _candidates(candidates, request)
+        if any(w.action_feature is None for w in ordered):
+            raise ValueError("action_feature is required")
+        features = np.asarray([w.action_feature for w in ordered], dtype=float)
+        starts = np.asarray([w.start for w in ordered])
+        width = ordered[0].stop - ordered[0].start
+        nearest = np.full(len(ordered), np.inf)
+        gap = np.full(len(ordered), np.inf)
+        chosen = {}
+
+        def add(i, anchor=False):
+            if gap[i] < width or len(chosen) >= request.count:
+                raise ValueError("cannot fit non-overlapping anchors")
+            chosen[i] = Selected(
+                ordered[i], 0.0 if anchor else float(nearest[i]),
+                ("anchor",) if anchor else ("min_action_distance",),
+            )
+            np.minimum(nearest, np.linalg.norm(features - features[i], axis=1), out=nearest)
+            np.minimum(gap, np.abs(starts - starts[i]), out=gap)
+
+        add(0, anchor=True)
+        if request.anchor_endpoints and len(ordered) > 1:
+            add(len(ordered) - 1, anchor=True)
+        while len(chosen) < request.count:
+            # Ties favor temporal separation and then the earlier start.
+            for i in np.lexsort((starts, -gap, -nearest)):
+                if gap[i] < width:
+                    continue
+                # Earliest finish gives the exact capacity of the free intervals.
+                free = starts[(gap >= width) & (np.abs(starts - starts[i]) >= width)]
+                capacity = 0
+                end = -1
+                for start in free:
+                    if start >= end:
+                        capacity += 1
+                        end = start + width
+                if capacity + len(chosen) + 1 >= request.count:
+                    add(int(i))
+                    break
+            else:
+                raise ValueError("cannot fit requested non-overlapping windows")
+        return Selection(self.spec, tuple(chosen[i] for i in sorted(chosen)))
+
+
 WINDOW_OPERATORS = {
     cls.spec.name: cls
-    for cls in (ManifestWindows, UniformWindows, RandomWindows, EventCoverageWindows)
+    for cls in (ManifestWindows, UniformWindows, RandomWindows, EventCoverageWindows,
+                ActionDiversityWindows, VisualChangeWindows)
 }

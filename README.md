@@ -97,3 +97,12 @@ retrieval 从锁定的 4 条训练示范里选 2 条，每条均匀取 6 个窗�
 - selection/ 和 tests/test_operators.py 来自 embodied-data-flow 的 dfffeed2fdaa78edd09f84e899a0297ea192dc7a。保留 Apache 2.0 LICENSE 和 NOTICE，抽取了只读 ContextPack 辅助函数并调整导入。四个外部仓库见 configs/upstream.lock.json。
 - 历史资产提交 0a709fe 已无法获取，原锁保存在 configs/data.paper.json。当前锁定公开资产 7289160159f99f9a65d3dc56921b053e14676326，发布标记 2026.12.01，含布局和对象更新。所有方法在同一版本重跑。official 指官方示范和协议，不能宣称复现原论文环境。19 条参考示范的 LFS 指针与归档哈希一致，build_tower 和 fill_pen_holder 走官方 release。organize_table 原对象缺失，保留校验并排除在 extended 外。
 - 本机验证为 Apple M1 离线测试。28 项测试通过，真实 HDF5 上完成 8 组窗口预检和回放、9 组双示范预检和回放。两任务的 uniform 和官方起点相同。检索 seed 42 分别选出 random [3,0]、KNN [1,0]、MMR [1,3]。9 组中的不同布局只做文件预检，离线图像来自训练轨迹。未在本机运行 GPU 安装、完整资产下载、真实模型、闭环仿真或已有模型跑分。
+
+## Layout 0 方法对照
+
+`plans/layout0.json` 选用 21 个任务、seed 0、layout 0 和 5 个单示范方法，共 105 条。原有 official、random 和 event_coverage 之外，增加以下两个只读取训练集的筛选方法。12 段动作均按时间顺序、互不重叠，固定首尾，窗口长度随任务变化。
+
+- `action_diversity` 对每个候选窗口，将双臂每步平移、旋转分别按任务允许的最大平移和转角归一化，夹爪使用开度差分。拼接后按欧氏距离做最远点采样。每次保留能让剩余窗口排得下的候选。并列时优先时间距离更远、起点更早的窗口。
+- `visual_change` 计算窗口起始帧与执行后帧的头部和左右腕 RGB 平均绝对像素差。仅评分时用 BOX 缩到 64×48，以动态规划最大化总变化量。模型仍接收原有分辨率的图像。相机移动也会影响像素差。
+
+按顺序运行 `layout0`、`retrieval0`（投币双示范 3 条）和 `open`（零示范 8 条）合计 116 条，三类结果分开统计。每个计划都可通过 `./lab plan`、`./lab prepare`、`./lab dry` 和 `./lab report` 检查。已有计分样本在切换代码提交后需单独核验并合并，避免跨提交重复计费。每个任务仅有一种初始布局，结论限于该布局。

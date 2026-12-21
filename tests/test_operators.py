@@ -146,8 +146,38 @@ def test_window_failures_do_not_fallback_or_pad():
 
 def test_operator_catalog_and_family_contracts():
     specs = describe_operators()
-    assert len(specs) == 8
+    assert len(specs) == 10
     assert {s["family"] for s in specs} == {"episode", "window"}
     assert all(s["version"] == "1" for s in specs)
     with pytest.raises(ValueError, match="unknown ICL operator"):
         get_operator("typo")
+
+
+def test_action_diversity_avoids_overlap_and_dead_ends():
+    from dataclasses import replace
+    op = get_operator("window.action_diversity")
+    # The largest feature at 3 would make it impossible to fit both 2 and 4.
+    pool = [replace(w, action_feature=(v, 0.0)) for w, v in
+            zip(windows([0, 2, 3, 4, 6]), [0., 1., 10., 2., 0.])]
+    assert [r.item.start for r in op.select(pool, WindowRequest(3)).items] == [0, 3, 6]
+    out = op.select(pool, WindowRequest(4))
+    assert [r.item.start for r in out.items] == [0, 2, 4, 6]
+    assert op.select(list(reversed(pool)), WindowRequest(4)) == out
+    with pytest.raises(ValueError, match="cannot fit"):
+        op.select(pool, WindowRequest(5))
+    with pytest.raises(ValueError, match="action_feature"):
+        op.select(windows(range(7)), WindowRequest(3))
+
+
+def test_visual_change_maximizes_sum_under_constraints():
+    from dataclasses import replace
+    op = get_operator("window.visual_change")
+    pool = [replace(w, visual_change=v) for w, v in
+            zip(windows([0, 2, 3, 4, 6, 8]), [0., .7, .99, .8, .1, 0.])]
+    out = op.select(pool, WindowRequest(4))
+    assert [r.item.start for r in out.items] == [0, 2, 4, 8]
+    assert sum(r.score for r in out.items) == pytest.approx(1.5)
+    with pytest.raises(ValueError, match="visual_change"):
+        op.select(windows(range(7)), WindowRequest(3))
+    with pytest.raises(ValueError):
+        replace(pool[0], visual_change=float('nan'))

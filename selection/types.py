@@ -38,6 +38,8 @@ class WindowCandidate:
     start_s: float
     result_s: float
     event_score: float = 0.0
+    action_feature: tuple[float, ...] | None = None
+    visual_change: float | None = None
 
     def __post_init__(self):
         if (
@@ -54,6 +56,10 @@ class WindowCandidate:
             raise ValueError("window times and event score must be finite")
         if self.start_s < 0 or self.result_s <= self.start_s or self.event_score < 0:
             raise ValueError("invalid window times or event score")
+        if self.action_feature is not None:
+            object.__setattr__(self, "action_feature", finite_vector(self.action_feature, "action_feature"))
+        if self.visual_change is not None and not 0 <= self.visual_change <= 1:
+            raise ValueError("visual change must be in [0,1]")
 
 
 @dataclass(frozen=True)

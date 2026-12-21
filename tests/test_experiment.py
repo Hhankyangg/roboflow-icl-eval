@@ -236,3 +236,15 @@ def test_required_act_compatibility(monkeypatch):
     monkeypatch.setenv("ASTRA_TOOL_CHOICE", "auto")
     with pytest.raises(ValueError, match="ASTRA_TOOL_CHOICE"):
         profile(*args)
+
+
+def test_layout0_queue_is_paired_and_uses_no_other_layout():
+    main = expand(read(CODE / "plans/layout0.json"))
+    retrieval = expand(read(CODE / "plans/retrieval0.json"))
+    opened = expand(read(CODE / "plans/open.json"))
+    assert (len(main), len(retrieval), len(opened)) == (105, 3, 8)
+    assert all(s == l == 0 for t, s, l, m in main + retrieval + opened)
+    base = {c for c in expand(read(CODE / "plans/extended.json")) if c[2] == 0}
+    assert base <= set(main)
+    assert {m for t, s, l, m in set(main) - base} == {"visual_change", "action_diversity"}
+    assert len(set(main + retrieval + opened)) == 116

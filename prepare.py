@@ -7,6 +7,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from dataclasses import replace
 
 from roboicl.paths import CODE, data_root
 from roboicl.config import reference_path, load_task
@@ -14,7 +15,7 @@ from roboicl.reference_setting import load_reference_setting, reference_record
 
 SETTING = "configs/references/one_shot_j12_b12.json"
 PAIRS = ("pair_random", "pair_knn", "pair_mmr")
-WINDOWS = ("official", "random", "uniform", "event_coverage")
+WINDOWS = ("official", "random", "uniform", "event_coverage", "action_diversity", "visual_change")
 
 
 def read(path):
@@ -30,7 +31,30 @@ def write(path, obj):
     os.replace(f.name, path)
 
 
-def candidates(path, row):
+def with_visual_change(path, pool):
+    """Read only TRAIN frames. Model inputs retain the original encoding."""
+    import h5py
+    import numpy as np
+    from PIL import Image
+    from roboicl.reference import decode_image_bit
+    from roboicl.policy.astra_policy import CAMERAS
+
+    frames = sorted({i for w in pool for i in (w.start, w.stop)})
+    totals = np.zeros(len(pool), dtype=np.int64)
+    with h5py.File(path) as f:
+        for camera in CAMERAS:
+            rgb = f[f"vision/{camera}/colors"]
+            images = {}
+            for i in frames:
+                im = Image.fromarray(decode_image_bit(rgb[i])).convert("RGB")
+                images[i] = np.asarray(im.resize((64, 48), Image.Resampling.BOX), dtype=np.int16)
+            for j, window in enumerate(pool):
+                totals[j] += np.abs(images[window.stop] - images[window.start]).sum()
+    scale = len(CAMERAS) * 64 * 48 * 3 * 255
+    return [replace(w, visual_change=int(total) / scale) for w, total in zip(pool, totals)]
+
+
+def candidates(path, row, action_features=False):
     import h5py
     import numpy as np
     from roboicl.policy.reference_data import tensor_at
@@ -64,6 +88,8 @@ def candidates(path, row):
         ):
             continue
         events = 0
+        if action_features:
+            feature = a.copy()
         for arm, offset in (("left", 0), ("right", 7)):
             speed = np.linalg.norm(a[:, offset : offset + 3], axis=1)
             angle = np.linalg.norm(a[:, offset + 3 : offset + 6], axis=1)
@@ -77,9 +103,14 @@ def candidates(path, row):
             ]
             events += int(np.count_nonzero(abs(np.diff(opening)) >= 0.1))
             events += int(np.count_nonzero(np.diff(speed > 1e-4)))
+            if action_features:
+                feature[:, offset : offset + 3] /= bounds["max_translation_m"]
+                feature[:, offset + 3 : offset + 6] /= bounds["max_rotation_rad"]
+                feature[:, offset + 6] = np.diff(opening)
         else:
             yield WindowCandidate(
-                row["source"]["sha256"], i, i + h, i / 25, (i + h) / 25, events
+                row["source"]["sha256"], i, i + h, i / 25, (i + h) / 25, events,
+                action_feature=tuple(feature.ravel().tolist()) if action_features else None,
             )
 
 
@@ -130,7 +161,11 @@ def prepare(task, methods, seed):
         check=True,
         cwd=CODE,
     )
-    pool = list(candidates(source, row)) if set(methods) - {"official", "zero"} else []
+    pool = []
+    if set(methods) - {"official", "zero"}:
+        pool = list(candidates(source, row, action_features="action_diversity" in methods))
+    if "visual_change" in methods:
+        pool = with_visual_change(source, pool)
     seen = {tuple(row["selected_action_starts"]): "official"}
     for method in methods:
         if method in ("official", "zero"):
@@ -154,6 +189,8 @@ def prepare(task, methods, seed):
             same_as=seen.get(tuple(starts)),
             source_sha256=src["sha256"],
         )
+        if method in ("action_diversity", "visual_change"):
+            report["scores"] = [s.score for s in selected.items]
         seen.setdefault(tuple(starts), method)
         if out.exists():
             if read(out / "setting.json") != manifest or not verify(out)["passed"]:
