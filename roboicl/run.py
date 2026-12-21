@@ -203,19 +203,34 @@ def reference_preflight(task, shots, config, ref, profile, data_root):
         setting_file = profile.get("reference_setting")
         if not setting_file:
             raise ValueError("One-shot protocol must name a reference_setting manifest")
-        setting = load_reference_setting(setting_file)
-        locked = reference_record(setting, task)
-        episode = episodes[0]
-        if (locked["reference_horizon"] != config["predict_horizon"]
-                or locked["selected_action_starts"] != episode.get("selected_action_starts")
-                or locked["source"]["sha256"] != episode.get("sha256")
-                or locked["source"]["episode"] != episode.get("source_episode")
-                or Path(locked["source"]["install_path"]).name != Path(episode["source_file"]).name):
-            raise ValueError(f"TRAIN reference does not match locked setting {setting['id']}: {ref}")
-        report["reference_setting"] = {
-            "id": setting["id"], "manifest": setting["_path"],
-            "selected_action_starts": locked["selected_action_starts"],
-        }
+        if shots == 2:
+            setting = json.loads(Path(setting_file).read_text())
+            pool = json.loads((CODE / "configs/pool.json").read_text())
+            refs = [dict(episode=e["source_episode"],sha256=e["sha256"],starts=e["selected_action_starts"])
+                    for e in episodes]
+            if (setting.get("schema") != "dataflow.pair.v1" or setting.get("pool") != pool
+                    or setting.get("task") != task or task != pool["task"]
+                    or setting.get("references") != refs or bundle.get("n_shots") != 2
+                    or profile["id"] != "dataflow-" + setting["method"]
+                    or bundle.get("reference_setting_id") != setting["method"]
+                    or any((r["episode"], r["sha256"]) not in
+                        {(i["episode"], i["sha256"]) for i in pool["episodes"]} for r in refs)):
+                raise ValueError("Pair does not match the locked retrieval pool and selection")
+            report["reference_setting"] = setting
+        else:
+            setting = load_reference_setting(setting_file)
+            locked = reference_record(setting, task)
+            episode = episodes[0]
+            if (locked["reference_horizon"] != config["predict_horizon"]
+                    or locked["selected_action_starts"] != episode.get("selected_action_starts")
+                    or locked["source"]["sha256"] != episode.get("sha256")
+                    or locked["source"]["episode"] != episode.get("source_episode")
+                    or Path(locked["source"]["install_path"]).name != Path(episode["source_file"]).name):
+                raise ValueError(f"TRAIN reference does not match locked setting {setting['id']}: {ref}")
+            report["reference_setting"] = {
+                "id": setting["id"], "manifest": setting["_path"],
+                "selected_action_starts": locked["selected_action_starts"],
+            }
     cameras = config.get("demo_cameras", ["cam_head", "cam_left_wrist", "cam_right_wrist"])
     layout = config.get("image_layout", "triptych")
     fixed = reference_image_count(bundle, cameras=cameras,
@@ -366,7 +381,7 @@ def acquire_gpu_slot(gpu, requested_slot=None, *, results_root=None):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("task")
-    ap.add_argument("--shots", type=int, choices=[0, 1], required=True)
+    ap.add_argument("--shots", type=int, choices=[0, 1, 2], required=True)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--layout", type=int, default=0)
     ap.add_argument(
@@ -534,7 +549,7 @@ def main():
         client.append("--capture-only")
         server = []
     record = {
-        "arguments": vars(args),
+        "arguments": {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()},
         "robodojo_task": task,
         "layout_file": str(layout_path),
         "layout_sha256": sha(layout_path),

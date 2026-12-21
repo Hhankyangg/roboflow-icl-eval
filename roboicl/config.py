@@ -71,11 +71,13 @@ def load_profile(path: Path | str) -> dict:
     if not isinstance(harness_overrides, dict):
         raise ValueError("Protocol harness_overrides must be an object")
     shot_count = profile.get("shot_count")
-    if shot_count not in (0, 1, None):
-        raise ValueError("Published protocols support only shot_count 0 or 1")
+    if shot_count not in (0, 1, 2, None):
+        raise ValueError("Unsupported shot count")
     chunk_count = profile.get("train_chunk_count", 0)
     if type(chunk_count) is not int or chunk_count < 0:
         raise ValueError("train_chunk_count must be a nonnegative integer")
+    if shot_count == 2 and chunk_count != 6:
+        raise ValueError("Pair retrieval needs six chunks per episode")
     if shot_count == 0 and chunk_count != 0:
         raise ValueError("0-shot protocols cannot contain TRAIN chunks")
     if shot_count == 1 and chunk_count < 1:

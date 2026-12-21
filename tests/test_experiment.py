@@ -1,0 +1,160 @@
+from types import SimpleNamespace
+import json
+import numpy as np
+import pytest
+
+from experiment import expand, profile, score, summarize
+from prepare import CODE, read, write
+from twin import Bridge
+
+
+def test_plans_and_endpoint():
+    for name, count in dict(smoke=1, check=8, pilot=18, extended=189, open=8).items():
+        jobs = expand(read(CODE / f"plans/{name}.json"))
+        assert len(jobs) == len(set(jobs)) == count
+    assert (
+        profile("deposit_coin", "official", 42, "https://example.org/responses", "m")[
+            "endpoint"
+        ]
+        == "https://example.org/responses"
+    )
+    with pytest.raises(ValueError):
+        expand(dict(read(CODE / "plans/open.json"), methods=["random"]))
+
+
+def test_interruption_and_missing_result(tmp_path):
+    case = tmp_path / "test"
+    run = case / "attempt" / "run"
+    write(run / "status.json", {"status": "scored_with_error", "returncode": 0})
+    write(
+        run / "result.json",
+        {"details": {"0": {"layout_id": 2, "success": False, "score": 0.2}}},
+    )
+    with pytest.raises(ValueError):
+        score(run.parent, 1)
+    write(case / "done.json", {"attempt": "attempt"})
+    summarize(
+        tmp_path,
+        [
+            (("task", 0, 2, "a"), case, None),
+            (("task", 0, 3, "a"), tmp_path / "missing", None),
+        ],
+    )
+    assert read(tmp_path / "summary.json")["a"] == dict(
+        planned=2, scored=1, interrupted=1, success_rate=0, mean_score100=20
+    )
+
+
+def test_twin_policy(monkeypatch, tmp_path):
+    monkeypatch.setenv("ASTRA_API_KEY", "dummy")
+    monkeypatch.setenv("ASTRA_ENDPOINT", "https://offline.invalid/v1/responses")
+    monkeypatch.setenv("ASTRA_LOG_DIR", str(tmp_path))
+    monkeypatch.setenv("ASTRA_HARNESS_CONFIG", str(CODE / "configs/twin.json"))
+    monkeypatch.delenv("ASTRA_DEMO_MANIFEST", raising=False)
+    client = Bridge("offline")
+    obs = {"endpose": {}, "joint_action": {}, "observation": {}, "reward": 999}
+    for side in ("left", "right"):
+        obs["endpose"][side + "_endpose"] = [0, 0, 0, 1, 0, 0, 0]
+        obs["endpose"][side + "_gripper"] = 0.5
+        obs["joint_action"][side + "_arm"] = np.zeros(6)
+    for cam in ("head_camera", "left_camera", "right_camera"):
+        obs["observation"][cam] = {"rgb": np.full((48, 64, 3), 125, dtype=np.uint8)}
+    env = SimpleNamespace(
+        take_action_cnt=0,
+        step_lim=2,
+        get_obs=lambda: obs,
+        get_instruction=lambda: "pick",
+    )
+    row = [0.01, 0, 0, 0, 0, 0, 0.3, -0.01, 0, 0, 0, 0, 0, 0.7]
+    client.model._request = lambda payload: {
+        "output": [
+            {
+                "type": "function_call",
+                "name": "act",
+                "call_id": "live1",
+                "arguments": json.dumps(
+                    {"actions": [row, row], "execution_note": "pick"}
+                ),
+            }
+        ],
+        "usage": {"input_tokens": 1, "output_tokens": 1},
+    }
+    client.call(func_name="reset")
+    client.call(
+        func_name="update_obs",
+        obs=client.observe(obs, task_env=env, instruction="pick"),
+    )
+    assert "reward" not in client.model.archive[0]
+    (target,) = client.call(func_name="get_action")
+    assert np.allclose(
+        target, [0.01, 0, 0, 1, 0, 0, 0, 0.3, -0.01, 0, 0, 1, 0, 0, 0, 0.7]
+    )
+    env.take_action_cnt = 1
+    client.finish("test", 0, True)
+    assert client.model.ledger[-1]["resulting_step"] == 1
+
+
+def test_compare():
+    from compare import compare
+
+    a = {("coin", 0, 0): (1, 100, 0), ("coin", 0, 1): (0, 20, 1)}
+    b = {("coin", 0, 0): (0, 20, 0), ("coin", 0, 1): (0, 0, 0)}
+    assert compare(a, b) == dict(
+        n=2,
+        success_delta_pp=50,
+        score_delta=50,
+        wins=1,
+        losses=0,
+        ties=1,
+        interruptions=[1, 0],
+    )
+    with pytest.raises(ValueError):
+        compare(a, {})
+
+
+def test_pair_protocol():
+    jobs = expand(read(CODE / "plans/retrieval.json"))
+    assert len(jobs) == 9
+    assert (
+        profile("deposit_coin", "pair_mmr", 42, "https://example.org/responses", "m")[
+            "shot_count"
+        ]
+        == 2
+    )
+    with pytest.raises(ValueError):
+        expand(dict(read(CODE / "plans/retrieval.json"), tasks=["build_tower"]))
+
+
+def test_resume_keeps_real_failure_and_separates_models(monkeypatch, tmp_path):
+    import experiment
+    import sys
+
+    monkeypatch.setenv("ROBOICL_RESULTS_ROOT", str(tmp_path))
+    monkeypatch.setenv("ASTRA_MODEL", "test-model")
+    monkeypatch.setenv("ASTRA_ENDPOINT", "https://offline.invalid/v1/responses")
+    monkeypatch.setenv("ASTRA_API_KEY", "offline")
+    monkeypatch.setenv("ROBOICL_DATA_ROOT", str(tmp_path))
+    write(tmp_path / ".roboicl-assets.json", dict(scope="complete-tree"))
+    monkeypatch.setattr(sys, "argv", ["experiment.py", "run", "smoke", "--limit", "1"])
+    monkeypatch.setattr(
+        experiment.subprocess, "check_output", lambda *a, **kw: "revision"
+    )
+    monkeypatch.setattr(experiment.subprocess, "call", lambda *a, **kw: 0)
+    calls = []
+
+    def fake(cmd, **kwargs):
+        calls.append(cmd)
+        run = __import__("pathlib").Path(cmd[cmd.index("--results-root") + 1]) / "run"
+        write(run / "status.json", dict(status="scored", returncode=0))
+        write(
+            run / "result.json",
+            dict(details={"0": dict(layout_id=0, success=False, score=0.2)}),
+        )
+
+    monkeypatch.setattr(experiment.subprocess, "run", fake)
+    experiment.main()
+    experiment.main()
+    assert len(calls) == 1
+    monkeypatch.setenv("ASTRA_MODEL", "other")
+    experiment.main()
+    assert len(calls) == 2

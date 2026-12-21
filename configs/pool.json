@@ -1,0 +1,26 @@
+{
+  "task": "deposit_coin",
+  "revision": "7289160159f99f9a65d3dc56921b053e14676326",
+  "episodes": [
+    {
+      "episode": 0,
+      "repository_path": "data/RoboDojo/deposit_coin/arx_x5/data/episode_0000000.hdf5",
+      "sha256": "b9093beb1142f1e15ad38003a82abdc85f96417425193b0b5c7d9128ae90cd29"
+    },
+    {
+      "episode": 1,
+      "repository_path": "data/RoboDojo/deposit_coin/arx_x5/data/episode_0000001.hdf5",
+      "sha256": "7b27cbe7571b012aae18963a5bfb39e484e6eb64a25ce7608fbe0f60590c64bf"
+    },
+    {
+      "episode": 2,
+      "repository_path": "data/RoboDojo/deposit_coin/arx_x5/data/episode_0000002.hdf5",
+      "sha256": "7089f9260a58da2672fbd39bf5e9631fe1221b739f3afdb11182ada924f280e3"
+    },
+    {
+      "episode": 3,
+      "repository_path": "data/RoboDojo/deposit_coin/arx_x5/data/episode_0000003.hdf5",
+      "sha256": "1191fd934c28e196f8451053e812c44c185db8ddcce4f982d6dba0a6dea5abed"
+    }
+  ]
+}

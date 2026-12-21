@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+if [[ -f .env ]]; then set -a; source .env; set +a; fi
+export PYTHONNOUSERSITE=1
+export ROBOICL_POLICY_PYTHON="${ROBOICL_POLICY_PYTHON:-$PWD/.venv-policy/bin/python}"
+export ROBOICL_SIM_PYTHON="${ROBOICL_SIM_PYTHON:-$PWD/work/sim/bin/python}"
+export ROBOICL_DATA_ROOT="${ROBOICL_DATA_ROOT:-$PWD/data}"
+export ROBOICL_RESULTS_ROOT="${ROBOICL_RESULTS_ROOT:-$PWD/results}"
+export GPU="${GPU:-0}"
+p=$ROBOICL_POLICY_PYTHON
+phase=${1:-help}
+if [[ $# -gt 0 ]]; then shift; fi
+case "$phase" in
+  run|twin) ;;
+  *) unset ASTRA_API_KEY ;;
+esac
+case "$phase" in
+  init)
+    git submodule update --init --depth 1 --jobs 4 -- third_party/IsaacLab third_party/curobo third_party/RoboDojo third_party/XPolicyLab
+    if [[ "$p" == "$PWD/.venv-policy/bin/python" ]]; then
+      if [[ ! -x "$p" ]]; then
+        if command -v python3.11 >/dev/null; then python3.11 -m venv .venv-policy
+        elif command -v uv >/dev/null; then uv venv --python 3.11 --seed .venv-policy
+        elif command -v conda >/dev/null; then conda create -y -p "$PWD/.venv-policy" --override-channels -c conda-forge python=3.11 pip
+        else echo "Need python3.11 with venv, uv, or conda"; exit 1; fi
+      fi
+      if "$p" -m pip --version >/dev/null 2>&1; then "$p" -m pip install -r setup/requirements-policy.txt pytest==8.4.2; else uv pip install --python "$p" -r setup/requirements-policy.txt pytest==8.4.2; fi
+    fi
+    ./lab test ;;
+  test)
+    "$p" -c 'from roboicl.upstream import verify_submodules; print(verify_submodules())'
+    "$p" -m roboicl.policy_server --help >/dev/null
+    "$p" -m pytest -q tests ;;
+  offline)
+    plan=${1:-check}
+    "$p" experiment.py prepare "$plan"
+    export BASE_DATA="$ROBOICL_DATA_ROOT"
+    export ROBOICL_DATA_ROOT="$BASE_DATA/offline"
+    export ROBOICL_SIM_PYTHON="$p"
+    "$p" setup/offline.py
+    "$p" experiment.py replay "$plan" ;;
+  sim-install) bash setup/install_sim.sh ;;
+  assets)
+    git lfs version
+    export GIT_ATTR_SOURCE=HEAD
+    "$p" setup/fetch_assets.py --data-root "$ROBOICL_DATA_ROOT" --cache "${ASSET_CACHE:-$ROBOICL_DATA_ROOT/asset-cache}" ;;
+  doctor)
+    ./lab test
+    nvidia-smi --query-gpu=index,name,memory.total,driver_version --format=csv
+    command -v ffmpeg
+    vulkaninfo --summary > /dev/null
+    [[ -x "$ROBOICL_SIM_PYTHON" ]] || { echo 'Set ROBOICL_SIM_PYTHON or run ./lab sim-install'; exit 1; }
+    CUDA_VISIBLE_DEVICES=$GPU "$ROBOICL_SIM_PYTHON" - <<'PY'
+from importlib.metadata import version
+import torch
+from curobo.inverse_kinematics import InverseKinematics
+assert version("isaacsim").startswith("5.1.0")
+assert torch.cuda.is_available()
+print("GPU:",torch.cuda.get_device_name(), "Isaac Sim:",version("isaacsim"))
+PY
+    df -h . ;;
+  twin-init)
+    if [[ ! -d work/RoboTwin/.git ]]; then git clone --no-checkout https://github.com/RoboTwin-Platform/RoboTwin.git work/RoboTwin; fi
+    git -C work/RoboTwin checkout --detach 11702113eb0ef07d57222e2de88770d020b925c5 ;;
+  twin) CUDA_VISIBLE_DEVICES=$GPU "${ROBOTWIN_PYTHON:?Set ROBOTWIN_PYTHON}" twin.py "$@" ;;
+  compare) "$p" compare.py "$@" ;;
+  plan|prepare|dry|capture|run|report|replay)
+    "$p" experiment.py "$phase" "$@" ;;
+  ready)
+    ./lab doctor
+    ./lab prepare "${1:-smoke}"
+    if [[ ! -f "$ROBOICL_DATA_ROOT/.roboicl-assets.json" ]]; then ./lab assets; fi
+    ./lab dry "${1:-smoke}"
+    ./lab replay "${1:-smoke}"
+    ./lab capture "${1:-smoke}" ;;
+  *) echo './lab init | offline [check or retrieval] | sim-install | doctor | assets | test | ready [PLAN]'
+     echo './lab plan|prepare|dry|replay|capture|report [PLAN] | run PLAN --limit N'
+     echo './lab twin-init | twin TASK [--episodes N] [--run]' ;;
+esac

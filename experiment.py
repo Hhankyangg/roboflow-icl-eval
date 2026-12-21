@@ -1,4 +1,5 @@
 """Run paired, sequential RoboDojo experiments, isolating each attempt."""
+
 import argparse
 import collections
 import csv
@@ -6,7 +7,6 @@ import fcntl
 import hashlib
 import itertools
 import json
-import math
 import os
 from pathlib import Path
 import statistics
@@ -15,7 +15,17 @@ import sys
 import tempfile
 from urllib.parse import urlsplit
 
-from prepare import CODE, SETTING, WINDOWS, data_root, prepare, read, refdir, write
+from prepare import (
+    CODE,
+    SETTING,
+    PAIRS,
+    WINDOWS,
+    data_root,
+    prepare,
+    read,
+    refdir,
+    write,
+)
 from roboicl.paths import results_root
 from roboicl.reference_setting import load_reference_setting
 from roboicl.policy.provider_compat import validate_endpoint
@@ -35,14 +45,21 @@ def expand(plan):
         v = plan[name]
         if not isinstance(v, list) or not v or len(set(v)) != len(v):
             raise ValueError(f"Expected a non-empty unique list for {name}")
-    if any(type(i) is not int or i < 0 for i in plan["seeds"] + plan["layouts"] + [plan["selection_seed"]]):
+    if any(
+        type(i) is not int or i < 0
+        for i in plan["seeds"] + plan["layouts"] + [plan["selection_seed"]]
+    ):
         raise ValueError("Expected nonnegative integer indices")
-    if set(plan["methods"]) - set(WINDOWS) - {"zero"}:
+    if set(plan["methods"]) - set(WINDOWS) - set(PAIRS) - {"zero"}:
         raise ValueError("Unknown selection method")
+    if set(plan["methods"]) & set(PAIRS) and plan["tasks"] != ["deposit_coin"]:
+        raise ValueError("Pair retrieval pool only available for deposit_coin")
     allowed = refs + opened if plan["methods"] == ["zero"] else refs
     if set(plan["tasks"]) - set(allowed):
         raise ValueError("Unknown task or one-shot method requested on Open")
-    return list(itertools.product(*(plan[k] for k in ("tasks", "seeds", "layouts", "methods"))))
+    return list(
+        itertools.product(*(plan[k] for k in ("tasks", "seeds", "layouts", "methods")))
+    )
 
 
 def profile(task, method, seed, endpoint, model):
@@ -50,8 +67,12 @@ def profile(task, method, seed, endpoint, model):
     p = read(CODE / f"configs/protocols/{base}.json")
     p.update(endpoint=endpoint, model=model)
     if method not in ("zero", "official"):
-        p.update(reference_setting=str(refdir(task, method, seed) / "setting.json"),
-                 id="dataflow-" + method)
+        p.update(
+            reference_setting=str(refdir(task, method, seed) / "setting.json"),
+            id="dataflow-" + method,
+        )
+    if method in PAIRS:
+        p.update(shot_count=2, train_chunk_count=6)
     if os.getenv("ASTRA_REASONING_EFFORT"):
         effort = os.environ["ASTRA_REASONING_EFFORT"]
         if effort not in ("low", "medium", "high", "xhigh", "max"):
@@ -69,16 +90,32 @@ def score(attempt, layout):
     if len(files) != 1:
         raise ValueError(f"Expected one status.json in {attempt}")
     status = read(files[0])
-    if status["status"] not in ("scored", "scored_with_error") or status["returncode"] != 0:
+    if (
+        status["status"] not in ("scored", "scored_with_error")
+        or status["returncode"] != 0
+    ):
         raise ValueError(f"Unscored attempt {attempt}")
     result = read(files[0].with_name("result.json"))
     (d,) = result["details"].values()
-    if d["layout_id"] != layout or type(d["success"]) is not bool or type(d["score"]) not in (int, float) or not 0 <= d["score"] <= 1:
+    if (
+        d["layout_id"] != layout
+        or type(d["success"]) is not bool
+        or type(d["score"]) not in (int, float)
+        or not 0 <= d["score"] <= 1
+    ):
         raise ValueError(f"Invalid evaluator details in {attempt}")
-    error = bool(result.get("policy_error") or d.get("policy_error") or d.get("interrupted")
-                 or status["status"] == "scored_with_error")
-    return dict(success=int(d["success"]), score100=d["score"]*100, interrupted=int(error),
-                path=str(files[0].parent))
+    error = bool(
+        result.get("policy_error")
+        or d.get("policy_error")
+        or d.get("interrupted")
+        or status["status"] == "scored_with_error"
+    )
+    return dict(
+        success=int(d["success"]),
+        score100=d["score"] * 100,
+        interrupted=int(error),
+        path=str(files[0].parent),
+    )
 
 
 def summarize(root, jobs):
@@ -93,27 +130,41 @@ def summarize(root, jobs):
         groups[m].append(row)
     root.mkdir(parents=True, exist_ok=True)
     with (root / "episodes.csv").open("w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames="task seed layout method success score100 interrupted path".split())
+        writer = csv.DictWriter(
+            f,
+            fieldnames="task seed layout method success score100 interrupted path".split(),
+        )
         writer.writeheader()
         writer.writerows(rows)
     summary = {}
     for m, items in groups.items():
         done = [r for r in items if "success" in r]
-        summary[m] = dict(planned=len(items), scored=len(done),
-                          interrupted=sum(r["interrupted"] for r in done),
-                          success_rate=statistics.mean(r["success"] for r in done) if done else None,
-                          mean_score100=statistics.mean(r["score100"] for r in done) if done else None)
+        summary[m] = dict(
+            planned=len(items),
+            scored=len(done),
+            interrupted=sum(r["interrupted"] for r in done),
+            success_rate=statistics.mean(r["success"] for r in done) if done else None,
+            mean_score100=statistics.mean(r["score100"] for r in done)
+            if done
+            else None,
+        )
     write(root / "summary.json", summary)
     print(root, json.dumps(summary), flush=True)
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("phase", choices="plan prepare dry capture run report".split())
+    parser.add_argument(
+        "phase", choices="plan prepare dry replay capture run report".split()
+    )
     parser.add_argument("plan", nargs="?", default="smoke")
     parser.add_argument("--limit", type=int, help="Maximum new scored rollout attempts")
     args = parser.parse_args()
-    path = Path(args.plan) if args.plan.endswith(".json") else CODE / "plans" / (args.plan + ".json")
+    path = (
+        Path(args.plan)
+        if args.plan.endswith(".json")
+        else CODE / "plans" / (args.plan + ".json")
+    )
     plan = read(path)
     cases = expand(plan)
     print(f"{len(cases)} rollouts", plan, flush=True)
@@ -124,33 +175,72 @@ def main():
         for task in plan["tasks"]:
             prepare(task, plan["methods"], seed)
         return
-    if args.phase == "run" and (args.limit is None or args.limit < 1 or not os.getenv("ASTRA_API_KEY")):
-        parser.error("run requires ASTRA_API_KEY and --limit N (episodes, not API calls)")
+    if args.phase == "run" and (
+        args.limit is None or args.limit < 1 or not os.getenv("ASTRA_API_KEY")
+    ):
+        parser.error(
+            "run requires ASTRA_API_KEY and --limit N (episodes, not API calls)"
+        )
     endpoint = os.getenv("ASTRA_ENDPOINT", "")
     model = os.getenv("ASTRA_MODEL", "")
     if args.phase in ("run", "report") and not (endpoint and model):
-        parser.error("Set ASTRA_ENDPOINT and ASTRA_MODEL. Use the same settings for report.")
+        parser.error(
+            "Set ASTRA_ENDPOINT and ASTRA_MODEL. Use the same settings for report."
+        )
     endpoint = endpoint or "https://offline.invalid/v1/responses"
     model = model or "offline"
     parts = urlsplit(validate_endpoint("responses", endpoint))
-    if parts.username or parts.password or parts.query or parts.fragment or (
-            parts.scheme != "https" and parts.hostname not in ("localhost", "127.0.0.1")):
+    if (
+        parts.username
+        or parts.password
+        or parts.query
+        or parts.fragment
+        or (
+            parts.scheme != "https" and parts.hostname not in ("localhost", "127.0.0.1")
+        )
+    ):
         parser.error("Use HTTPS (or localhost), no credentials/query string in URL")
     gpu = int(os.getenv("GPU", "0"))
-    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True, cwd=CODE).strip()
+    revision = subprocess.check_output(
+        ["git", "rev-parse", "HEAD"], text=True, cwd=CODE
+    ).strip()
     root = results_root()
     jobs = []
     for case in cases:
         t, s, l, m = case
         p = profile(t, m, seed, endpoint, model)
         ref = None if m == "zero" else refdir(t, m, seed)
-        starts = read(ref / "selection.json")["starts"] if m not in ("official", "zero") else None
-        identity = dict(case=case, revision=revision, profile=p, starts=starts,
-                        assets=read(CODE / "configs/data.lock.json")["assets"]["revision"])
+        starts = (
+            read(ref / "selection.json")["starts"]
+            if m not in ("official", "zero")
+            else None
+        )
+        identity = dict(
+            case=case,
+            revision=revision,
+            profile=p,
+            starts=starts,
+            assets=read(CODE / "configs/data.lock.json")["assets"]["revision"],
+        )
         folder = root / "cases" / f"{t}_{m}_s{s}_l{l}_{digest(identity)}"
-        cmd = [sys.executable, "-m", "roboicl.run", t, "--shots", str(int(ref is not None)),
-               "--seed", str(s), "--layout", str(l), "--gpu", str(gpu),
-               "--profile", str(folder / "profile.json"), "--data-root", str(data_root())]
+        cmd = [
+            sys.executable,
+            "-m",
+            "roboicl.run",
+            t,
+            "--shots",
+            str(p["shot_count"]),
+            "--seed",
+            str(s),
+            "--layout",
+            str(l),
+            "--gpu",
+            str(gpu),
+            "--profile",
+            str(folder / "profile.json"),
+            "--data-root",
+            str(data_root()),
+        ]
         if ref:
             cmd += ["--reference", str(ref)]
         jobs.append((case, folder, cmd))
@@ -164,7 +254,9 @@ def main():
         if read(data_root() / ".roboicl-assets.json")["scope"] != "complete-tree":
             parser.error("Real runs need the complete asset installation")
         if subprocess.call(["git", "diff", "--quiet", "HEAD"], cwd=CODE):
-            parser.error("Tracked code changed. Commit the experiment version before execution.")
+            parser.error(
+                "Tracked code changed. Commit the experiment version before execution."
+            )
     root.mkdir(parents=True, exist_ok=True)
     with (root / f".gpu{gpu}.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -176,15 +268,21 @@ def main():
                 print("resume: already scored", case)
                 continue
             print(args.phase, case, folder, flush=True)
-            if args.phase == "dry":
+            if args.phase in ("dry", "replay"):
                 with (folder / "dry.json").open("w") as f:
                     subprocess.run(cmd + ["--dry-run"], stdout=f, check=True, cwd=CODE)
+                if args.phase == "replay" and case[3] != "zero":
+                    subprocess.run(
+                        [sys.executable, "replay.py", str(folder / "dry.json")],
+                        check=True,
+                        cwd=CODE,
+                    )
                 continue
             with (folder / ".lock").open("a") as case_lock:
                 fcntl.flock(case_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 if args.phase == "run" and done.exists():
                     continue
-                attempt = Path(tempfile.mkdtemp(prefix=args.phase+"-", dir=folder))
+                attempt = Path(tempfile.mkdtemp(prefix=args.phase + "-", dir=folder))
                 cmd += ["--results-root", str(attempt)]
                 if args.phase == "capture":
                     subprocess.run(cmd + ["--capture-only"], check=True, cwd=CODE)
@@ -196,7 +294,9 @@ def main():
                 finally:
                     summarize(report, jobs)
                 if result["interrupted"]:
-                    raise RuntimeError("Evaluator scored a policy interruption. Inspect logs before continuing.")
+                    raise RuntimeError(
+                        "Evaluator scored a policy interruption. Inspect logs before continuing."
+                    )
                 count += 1
                 if count >= args.limit:
                     break
