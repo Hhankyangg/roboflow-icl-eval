@@ -31,7 +31,7 @@ cd roboflow-icl-eval
 
 ## 模型与费用
 
-在 .env 中填写 ASTRA_MODEL、ASTRA_ENDPOINT（完整 HTTPS 地址，以 /responses 结尾）、ASTRA_API_KEY、GPU。可设 ASTRA_REASONING_EFFORT，默认沿用 xhigh。必须支持 Responses API 流式事件、图像、严格函数调用 act、多轮工具回执与对应的 reasoning 参数。仅支持 Chat Completions 的接口不能直接跑。请用 ./lab 入口，它会覆盖上游协议内的服务地址。RoboDojo 运行时会把相机、示范、指令和状态发往你配置的服务，默认直连。不要把密钥写入 URL、命令行或仓库。先在服务商处设好费用上限。
+在 .env 中填写 ASTRA_MODEL、ASTRA_ENDPOINT（完整 HTTPS 地址，以 /responses 结尾）、ASTRA_API_KEY、GPU。可设 ASTRA_REASONING_EFFORT，默认沿用 xhigh。必须支持 Responses API、图像、严格函数调用 act、多轮工具回执与对应的 reasoning 参数。RoboDojo 默认使用流式返回。若服务端在 response.completed 之前断流，可在 .env 中设置 ASTRA_STREAM=0 请求完整 JSON。两种模式分别记录结果，生成报告时保持运行时的设置。仅支持 Chat Completions 的接口不能直接跑。请用 ./lab 入口，它会覆盖上游协议内的服务地址。RoboDojo 运行时会把相机、示范、指令和状态发往你配置的服务，默认直连。不要把密钥写入 URL、命令行或仓库。先在服务商处设好费用上限。
 
 ```bash
 ./lab run smoke --limit 1

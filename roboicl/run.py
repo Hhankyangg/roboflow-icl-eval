@@ -492,7 +492,7 @@ def main():
         ASTRA_TRACKING_GUARD="1",
         ASTRA_VALIDATE_RGB="1",
         ASTRA_NETWORK_MODE="direct",
-        ASTRA_STREAM="1",
+        ASTRA_STREAM="1" if profile.get("provider_stream", True) else "0",
         ASTRA_RETRIEVABLE_HISTORY="0",
         PYTHONPATH=os.pathsep.join(python_paths("policy")),
         PYTHONNOUSERSITE="1",

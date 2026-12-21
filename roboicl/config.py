@@ -65,6 +65,8 @@ def load_adaptive_horizons(path: Path | str | None = None) -> dict[str, int]:
 def load_profile(path: Path | str) -> dict:
     profile_path = Path(path)
     profile = read_json(profile_path)
+    if type(profile.get("provider_stream", True)) is not bool:
+        raise ValueError("provider_stream must be a boolean")
     if not isinstance(profile.get("id"), str) or not profile["id"].strip():
         raise ValueError("Protocol profile requires a non-empty id")
     harness_overrides = profile.get("harness_overrides", {})

@@ -410,8 +410,8 @@ class Model(LegacyModel):
         # RESPONSES is also the compatibility default for narrowly constructed
         # offline fixtures that bypass __init__.
         api_mode = getattr(self, 'api_mode', RESPONSES)
-        if os.environ.get('ASTRA_STREAM', '0') == '1':
-            payload['stream'] = True
+        if 'ASTRA_STREAM' in os.environ:
+            payload['stream'] = os.environ['ASTRA_STREAM'] == '1'
         metrics = self.payload_metrics(payload)
         reserve = metrics['reserved_tokens']
         if (self.budget_poisoned or (self.max_requests is not None and self.request_count >= self.max_requests) or

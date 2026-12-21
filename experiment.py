@@ -66,6 +66,11 @@ def profile(task, method, seed, endpoint, model):
     base = "zero_shot_b25" if method == "zero" else "one_shot_j12_b12"
     p = read(CODE / f"configs/protocols/{base}.json")
     p.update(endpoint=endpoint, model=model)
+    stream = os.getenv("ASTRA_STREAM", "1")
+    if stream not in ("0", "1"):
+        raise ValueError("ASTRA_STREAM must be 0 or 1")
+    if stream == "0":
+        p["provider_stream"] = False
     if method not in ("zero", "official"):
         p.update(
             reference_setting=str(refdir(task, method, seed) / "setting.json"),

@@ -808,8 +808,8 @@ class Model(BoundedModel):
                         raise BudgetExceeded(
                             'harness_timeout: insufficient time for transport retry') from exc
                 next_wire_payload = to_wire_payload(active_payload, self.api_mode)
-                if os.environ.get('ASTRA_STREAM', '0') == '1':
-                    next_wire_payload['stream'] = True
+                if 'ASTRA_STREAM' in os.environ:
+                    next_wire_payload['stream'] = os.environ['ASTRA_STREAM'] == '1'
                 # No response was accepted and no robot actions were dispatched.
                 # Conservatively retain the failed attempt's reservation: some
                 # terminal/provider failures may still be billed.

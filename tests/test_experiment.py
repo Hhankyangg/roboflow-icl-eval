@@ -22,6 +22,28 @@ def test_plans_and_endpoint():
         expand(dict(read(CODE / "plans/open.json"), methods=["random"]))
 
 
+def test_response_stream_mode(monkeypatch, tmp_path):
+    from roboicl.config import load_profile
+
+    args = ("deposit_coin", "official", 42, "https://example.org/responses", "m")
+    monkeypatch.delenv("ASTRA_STREAM", raising=False)
+    default = profile(*args)
+    monkeypatch.setenv("ASTRA_STREAM", "1")
+    assert profile(*args) == default
+    monkeypatch.setenv("ASTRA_STREAM", "0")
+    nonstream = profile(*args)
+    assert nonstream == dict(default, provider_stream=False)
+    path = tmp_path / "profile.json"
+    write(path, nonstream)
+    assert load_profile(path)["provider_stream"] is False
+    write(path, dict(default, provider_stream="false"))
+    with pytest.raises(ValueError, match="provider_stream"):
+        load_profile(path)
+    monkeypatch.setenv("ASTRA_STREAM", "false")
+    with pytest.raises(ValueError, match="ASTRA_STREAM"):
+        profile(*args)
+
+
 def test_interruption_and_missing_result(tmp_path):
     case = tmp_path / "test"
     run = case / "attempt" / "run"
@@ -158,3 +180,33 @@ def test_resume_keeps_real_failure_and_separates_models(monkeypatch, tmp_path):
     monkeypatch.setenv("ASTRA_MODEL", "other")
     experiment.main()
     assert len(calls) == 2
+
+
+@pytest.mark.parametrize("mode", ["0", "1"])
+def test_request_stream_flag(mode, monkeypatch, tmp_path):
+    from io import BytesIO
+    from roboicl.policy.bounded_policy import Model
+
+    monkeypatch.setenv("ASTRA_ENDPOINT", "https://offline.invalid/v1/responses")
+    monkeypatch.setenv("ASTRA_API_KEY", "offline")
+    monkeypatch.setenv("ASTRA_NETWORK_MODE", "system")
+    monkeypatch.setenv("ASTRA_LOG_DIR", str(tmp_path))
+    monkeypatch.setenv("ASTRA_STREAM", mode)
+    monkeypatch.delenv("ASTRA_DEMO_MANIFEST", raising=False)
+    response = dict(status="completed", usage=dict(input_tokens=1, output_tokens=2))
+
+    def reply(req, timeout):
+        assert json.loads(req.data)["stream"] is (mode == "1")
+        if mode == "1":
+            event = json.dumps(dict(type="response.completed", response=response))
+            body = BytesIO(f"data: {event}\n\n".encode())
+            body.headers = {"Content-Type": "text/event-stream"}
+        else:
+            body = BytesIO(json.dumps(response).encode())
+            body.headers = {"Content-Type": "application/json"}
+        return body
+
+    monkeypatch.setattr("urllib.request.urlopen", reply)
+    model = Model({"model": "offline"})
+    assert model._request({"input": []}) == response
+    assert model.reported_tokens == 3
