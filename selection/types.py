@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import TypeVar
+from typing import Generic, TypeVar
 
 
 def positive_int(value, name):
@@ -136,13 +136,13 @@ T = TypeVar("T")
 
 
 @dataclass(frozen=True)
-class Selected[T]:
+class Selected(Generic[T]):
     item: T
     score: float
     reasons: tuple[str, ...]
 
 
 @dataclass(frozen=True)
-class Selection[T]:
+class Selection(Generic[T]):
     operator: OperatorSpec
     items: tuple[Selected[T], ...]
