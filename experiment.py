@@ -71,6 +71,11 @@ def profile(task, method, seed, endpoint, model):
         raise ValueError("ASTRA_STREAM must be 0 or 1")
     if stream == "0":
         p["provider_stream"] = False
+    tool_choice = os.getenv("ASTRA_TOOL_CHOICE", "act")
+    if tool_choice not in ("act", "required"):
+        raise ValueError("ASTRA_TOOL_CHOICE must be act or required")
+    if tool_choice == "required":
+        p["harness_overrides"]["tool_choice"] = tool_choice
     if method not in ("zero", "official"):
         p.update(
             reference_setting=str(refdir(task, method, seed) / "setting.json"),

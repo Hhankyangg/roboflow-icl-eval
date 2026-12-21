@@ -99,8 +99,11 @@ class DialogueConfig:
     live_anchor_count: int = 0  # 0 retains the historical RGB-window implementation.
     live_anchor_interval: int = 210  # Fallback only when private environment duration is unavailable.
     live_retain_latest: bool = False  # Reserve the final key slot for the latest complete chunk.
+    tool_choice: str = 'act'
 
     def __post_init__(self):
+        if self.tool_choice not in ('act', 'required'):
+            raise ValueError('tool_choice must be act or required')
         for field, low, high in (
             ('predict_horizon', 1, 64), ('execute_horizon', 1, 64),
             ('feedback_frames', 1, 8), ('max_turns', 1, 80),
@@ -698,6 +701,16 @@ class Model(BoundedModel):
                   'fixed_train_prefix_unchanged': True, 'local_archive_unchanged': True})
         return inputs
 
+    def _act_choice(self):
+        if self.dialogue_config.tool_choice == 'act':
+            return {'type': 'function', 'name': 'act'}
+        # A gateway may require a string. Keep the single-action constraint.
+        if len(self.frozen_tools) != 1 or any(
+                self.frozen_tools[0].get(k) != v
+                for k, v in [('type', 'function'), ('name', 'act'), ('strict', True)]):
+            raise ValueError('required needs exactly one strict act tool')
+        return 'required'
+
     def build_payload(self):
         if self.step is None:
             raise ValueError('Observation required')
@@ -706,7 +719,7 @@ class Model(BoundedModel):
         self._commit_feedback()
         payload = {'model': self.model_name, 'instructions': self.prompt,
                    'tools': deepcopy(self.frozen_tools), 'input': self._request_inputs(),
-                   'tool_choice': {'type': 'function', 'name': 'act'}, 'parallel_tool_calls': False,
+                   'tool_choice': self._act_choice(), 'parallel_tool_calls': False,
                    'store': False, 'reasoning': {'effort': self.effort}}
         if self.dialogue_config.max_output_tokens is not None and os.environ.get('ASTRA_OMIT_MAX_OUTPUT_TOKENS') != '1':
             payload['max_output_tokens'] = self.max_output

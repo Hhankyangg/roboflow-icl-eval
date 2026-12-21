@@ -210,3 +210,29 @@ def test_request_stream_flag(mode, monkeypatch, tmp_path):
     model = Model({"model": "offline"})
     assert model._request({"input": []}) == response
     assert model.reported_tokens == 3
+
+
+def test_required_act_compatibility(monkeypatch):
+    from roboicl.policy.dialogue_policy import DialogueConfig, Model
+
+    args = ("deposit_coin", "official", 42, "https://offline.invalid/responses", "m")
+    monkeypatch.delenv("ASTRA_TOOL_CHOICE", raising=False)
+    original = profile(*args)
+    model = Model.__new__(Model)
+    model.dialogue_config = DialogueConfig()
+    model.frozen_tools = model._tools()
+    assert model._act_choice() == {"type": "function", "name": "act"}
+    monkeypatch.setenv("ASTRA_TOOL_CHOICE", "required")
+    alt = profile(*args)
+    assert alt["harness_overrides"].pop("tool_choice") == "required"
+    assert alt == original
+    model.dialogue_config = DialogueConfig(tool_choice="required")
+    assert model._act_choice() == "required"
+    act = model.frozen_tools[0]
+    for tools in ([], [act, act], [dict(act, strict=False)], [dict(act, name="noop")]):
+        model.frozen_tools = tools
+        with pytest.raises(ValueError, match="strict act"):
+            model._act_choice()
+    monkeypatch.setenv("ASTRA_TOOL_CHOICE", "auto")
+    with pytest.raises(ValueError, match="ASTRA_TOOL_CHOICE"):
+        profile(*args)
