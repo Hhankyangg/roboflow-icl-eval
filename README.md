@@ -1,0 +1,97 @@
+# RoboFlow ICL 实验
+
+在 RoboDojo 上比较 RoboICL 基线、示范内窗口筛选、跨示范检索。第二个环境提供 RoboTwin 2.0 串行评测桥接。只做仿真。GPU 端 agent 请先读 [AGENTS.md](AGENTS.md)。
+
+## 先跑通一条
+
+在 Linux GPU 机器上用有私仓权限的 GitHub 账号执行。普通 clone 即可。不要递归下载嵌套的另一套依赖。
+
+```bash
+git clone git@github.com:Hhankyangg/roboflow-icl-eval.git
+cd roboflow-icl-eval
+./lab init
+./lab offline smoke
+```
+
+- init 需要 Bash、Git、curl 和 Python 3.11 venv、uv、Conda 中的一种。默认创建 .venv-policy 并安装四个一级子模块，校验提交，运行测试。
+- offline smoke 下载一条约 172 MB 示范和六份小布局。它用真实训练图像和动作测试消息构造、校验与动作解析。响应由本地函数返回，没有模型调用或物理仿真。完整离线检查用 `./lab offline check` 和 `./lab offline retrieval`，首次需要网络。
+- 需要换数据盘时，先从 .env.example 复制到 .env 并填写绝对路径。不要覆盖已有 .env。此文件用 Bash 加载，值用单引号包裹。环境变量也可直接 export，.env 中同名值优先。
+
+## GPU 环境
+
+建议 Ubuntu 22.04 x86_64、NVIDIA RTX、CUDA 12.8 工具链和支持 Vulkan 的驱动。先运行 nvidia-smi、nvcc --version、vulkaninfo --summary、git lfs version 和 df -h。容器要开放 graphics 能力。资产的 LFS 内容约 41.3 GB，缓存和展开目录各占一份，另有环境、示范、视频。建议至少留 200 GB 并监测空间。Ubuntu 缺少系统包时可安装 git-lfs、curl、build-essential、cmake、ffmpeg、libvulkan1、vulkan-tools、libxt6、libgl1、libglib2.0-0。
+
+已有 Isaac Sim 5.1 / IsaacLab / cuRobo 环境可直接把 ROBOICL_SIM_PYTHON 指到该环境的 bin/python。策略端和仿真端 websockets 版本不同，不要合并环境。新建环境需 Conda，且用户已接受 NVIDIA 的 Isaac Sim 使用条款并设置 OMNI_KIT_ACCEPT_EULA=YES 后才执行 `./lab sim-install`。该脚本使用固定的 RoboDojo 安装步骤，在 work/sim 与 work/build 里安装和编译，跳过系统修改、全局 Conda 配置和嵌套模块。可从中断处重新执行。安装后保存 work/sim.freeze.txt。
+
+```bash
+./lab ready smoke
+```
+
+依次执行 doctor、prepare、缺失时下载完整 Assets、dry、replay、capture。无 API 调用。capture 只检查计划的第一个场景，查看结果目录里的 capture/capture_probe.json 和首尾 PNG。需要 3 路相机 × 10 帧、480×640 RGB、非黑屏。首次 shader 编译较慢。中断下载后可重跑 `./lab assets`。HF_ENDPOINT 可指向具有相同提交和 LFS 对象的镜像。ROBOICL_SIM_LD_PRELOAD 可指定仿真环境所需的 libstdc++.so.6。
+
+## 模型与费用
+
+在 .env 中填写 ASTRA_MODEL、ASTRA_ENDPOINT（完整 HTTPS 地址，以 /responses 结尾）、ASTRA_API_KEY、GPU。可设 ASTRA_REASONING_EFFORT，默认沿用 xhigh。必须支持 Responses API 流式事件、图像、严格函数调用 act、多轮工具回执与对应的 reasoning 参数。仅支持 Chat Completions 的接口不能直接跑。请用 ./lab 入口，它会覆盖上游协议内的服务地址。RoboDojo 运行时会把相机、示范、指令和状态发往你配置的服务，默认直连。不要把密钥写入 URL、命令行或仓库。先在服务商处设好费用上限。
+
+```bash
+./lab run smoke --limit 1
+./lab report smoke
+```
+
+--limit 控制本次最多启动几条新轨迹。一条轨迹会有多轮请求和可能的重试，不能用它限制 token 或金额。建议先查 server.log、client.log、result.json 和 astra/，核对模型确实返回动作及实际费用，再扩量。
+
+## 实验矩阵
+
+|计划|轨迹数|设计|
+|---|---:|---|
+|smoke|1|deposit_coin 官方 one-shot，seed 0，layout 0|
+|check|8|两任务各四种窗口策略，默认仅离线使用|
+|pilot|18|deposit_coin 和 build_tower 各 3 个布局，official、random、event_coverage|
+|retrieval|9|deposit_coin，3 个布局，对比 pair_random、pair_knn、pair_mmr|
+|open|8|Open 八任务各一条，zero-shot，LIVE B25|
+|extended|189|21 个 one-shot 任务 × 3 个布局 × 3 种窗口策略，按需启用|
+
+执行某个计划时先用 plan 查看数量，prepare 构建示范，dry 对全部布局预检。例如已完成 smoke 后可执行
+
+```bash
+./lab plan pilot
+./lab prepare pilot
+./lab dry pilot
+./lab run pilot --limit 2
+./lab report pilot
+```
+
+替换 pilot 为 retrieval 可切换检索实验。自定义计划可以传 JSON 路径，参考 plans/。offline 的小布局只覆盖 check、smoke、pilot 和 retrieval。不同任务保持自适应动作长度，示范预算合计 12 个窗口，LIVE 12。窗口默认锚定首尾并满足动作限制。官方组严格使用归档起点。随机组用固定 seed 的随机优先级动态规划。事件覆盖统计夹爪变化与移动状态切换，结合时间覆盖选择。这里直接在原始 HDF5 上复用 DataFlow 算子，没有执行完整 Core Filter 管线。
+
+retrieval 从锁定的 4 条训练示范里选 2 条，每条均匀取 6 个窗口。每个示范用首帧头部 RGB 缩到 32×24 后做 L2 归一化，以训练集平均向量作为固定查询。KNN 选最具代表性的轨迹，MMR 使用 0.7 相关性权重加入多样性。该对照不使用测试初始图像。不要把双示范和单示范的差异完全归因于检索算法。
+
+## 续跑与结果
+
+相同代码提交、模型、端点、协议、任务、筛选、seed、layout 共享已评分结果。smoke 的那一条会在 pilot 中复用。重复原命令可继续。切换代码提交或模型会生成独立目录。每次启动有独立目录，命令正常退出且评分有效才写 done.json。中断后按轨迹重跑，无法恢复到某个动作。保留原目录。若进程在写入 done.json 前遭强杀，先检查已有 result.json，避免重复计费。
+
+- results/cases/ 下有输入身份、profile、dry 记录、每次日志、视频及官方评分。准备阶段的窗口和来源在 data/selected/ 下。未完成的轨迹在 CSV 留空。
+- results/reports/ 下的 episodes.csv 和 summary.json 给出覆盖量、成功率 0–1、平均过程分 0–100 和中断数。使用官方逐条 success 和 score。官方已对策略异常给分时保留该分、标记 interrupted 并停止批次，排查后再继续。进程失败且没有有效评分的样本不计入分母。报告必须同时披露覆盖量和中断数。
+- 在同一代码与模型设置下使用 report。保存历史 CSV 和身份文件。比较时先核对环境版本、任务、变体、seed、layout、动作预算与评测规则。把已有模型的逐条日志转换为相同 CSV 字段 task,seed,layout,method,success,score100,interrupted。下面命令报告候选相对基线的成功率百分点、平均分差、胜负平及中断。拒绝布局集合不同、重复或未完成的记录。只有论文均值时单独列出处和协议。
+
+```bash
+./lab compare candidate.csv event_coverage baseline.csv official
+```
+
+## RoboTwin 2.0
+
+`./lab twin-init` 将固定提交放入 work/RoboTwin。用独立的 RoboTwin Python 环境，不能复用 RoboDojo cuRobo。已有 RoboTwin 环境时填写 ROBOTWIN_PYTHON，按需传 --root 指向同一提交。新环境按该提交 scripts/_install.sh、scripts/_download_assets.sh 安装。上游安装脚本会修改其环境内的 SAPIEN 和 mplib，需在专用环境从 RoboTwin 根目录运行。确保三路 RGB、endpose、qpos 可用。
+
+```bash
+./lab twin adjust_bottle
+# 下行会调用付费 API
+./lab twin adjust_bottle --episodes 1 --seed 0 --config demo_clean --run
+```
+
+首行只检查源码版本与任务文件。第二行通过官方串行评测循环调用本地适配器，默认零示范，预测两个 waypoint、执行一个，记录实际 attempt counter。可传 --pack 指向已验证的 DataFlow RoboTwin ContextPack，指令必须与当前 episode 一致。没有自动生成 RoboTwin 专用示范。结果在 results/twin/ 的 _result.txt、episodes.jsonl、protocol.json。按独立批次保存，不支持 RoboDojo 的断点续跑。RoboTwin 成功率单独报告。
+
+## 复现边界与代码来源
+
+- [RoboICL](https://github.com/Mosi-AI/RoboICL/tree/1b89788aa0c4527ad946771c7dbc123cbcca91cf) 的 MIT 源码、协议与上游测试，见 LICENSE 和 [上游说明](UPSTREAM.md)。本仓库修正自定义路径序列化、隔离仿真端密钥、增加双示范协议及下载与调度逻辑。
+- selection/ 和 tests/test_operators.py 来自 embodied-data-flow 的 dfffeed2fdaa78edd09f84e899a0297ea192dc7a。保留 Apache 2.0 LICENSE 和 NOTICE，抽取了只读 ContextPack 辅助函数并调整导入。四个外部仓库见 configs/upstream.lock.json。
+- 历史资产提交 0a709fe 已无法获取，原锁保存在 configs/data.paper.json。当前锁定公开资产 7289160159f99f9a65d3dc56921b053e14676326，发布标记 2026.12.01，含布局和对象更新。所有方法在同一版本重跑。official 指官方示范和协议，不能宣称复现原论文环境。19 条参考示范的 LFS 指针与归档哈希一致，build_tower 和 fill_pen_holder 走官方 release。organize_table 原对象缺失，保留校验并排除在 extended 外。
+- 本机验证为 Apple M1 离线测试。28 项测试通过，真实 HDF5 上完成 8 组窗口预检和回放、9 组双示范预检和回放。两任务的 uniform 和官方起点相同。检索 seed 42 分别选出 random [3,0]、KNN [1,0]、MMR [1,3]。9 组中的不同布局只做文件预检，离线图像来自训练轨迹。未在本机运行 GPU 安装、完整资产下载、真实模型、闭环仿真或已有模型跑分。
