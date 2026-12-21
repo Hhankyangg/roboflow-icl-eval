@@ -1,0 +1,14 @@
+corepipe
+Copyright 2026 The corepipe Authors
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes third-party material:
+
+- src/corepipe/raw2core/adapters/robomind2/agilex/assets/aloha_new.urdf and
+  src/corepipe/raw2core/adapters/robomind2/ur5/assets/ur5_robot.urdf, unmodified from
+  Open-X-Humanoid/RoboMIND-dataset-utils (commit 77d7b311cbf2f16624c941f46b2a75042858ff06),
+  Apache License 2.0. See the NOTICE.md next to each file.
+- src/corepipe/core2train/encode/canvas.py reimplements assemble_multiview_layout of
+  OpenWAM-Official/OpenWAM (openwam/dataloader/transforms/multiview.py), Apache License 2.0,
+  Copyright 2026 OpenWAM Official Team.
