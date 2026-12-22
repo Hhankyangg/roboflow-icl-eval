@@ -1,0 +1,7 @@
+{
+  "tasks": ["cover_blocks", "deposit_coin", "press_by_number"],
+  "methods": ["official"],
+  "seeds": [0],
+  "layouts": [0],
+  "selection_seed": 42
+}

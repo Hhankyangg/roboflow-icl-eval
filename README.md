@@ -106,3 +106,9 @@ retrieval 从锁定的 4 条训练示范里选 2 条，每条均匀取 6 个窗�
 - `visual_change` 计算窗口起始帧与执行后帧的头部和左右腕 RGB 平均绝对像素差。仅评分时用 BOX 缩到 64×48，以动态规划最大化总变化量。模型仍接收原有分辨率的图像。相机移动也会影响像素差。
 
 按顺序运行 `layout0`、`retrieval0`（投币双示范 3 条）和 `open`（零示范 8 条）合计 116 条，三类结果分开统计。每个计划都可通过 `./lab plan`、`./lab prepare`、`./lab dry` 和 `./lab report` 检查。已有计分样本在切换代码提交后需单独核验并合并，避免跨提交重复计费。每个任务仅有一种初始布局，结论限于该布局。
+
+### 头部相机标定对照
+
+`plans/calibration.json` 只包含 cover_blocks、deposit_coin 和 press_by_number 的 Official，seed 0，Layout 0。默认 `ROBOICL_HEAD_INTRINSICS=runtime` 保持上游相机读数。在实测的 640×480 头部图像上，设置 `ROBOICL_HEAD_INTRINSICS=robodojo` 后先核对实时矩阵与 RoboDojo 相机配置，仅将实时头部图像的 fy 按方形像素设置为 fx。原始值和生效值均写入 head_calibration_context.jsonl。其他相机、示范、图像、评测条件和执行限幅保持原样。遇到未知内参或分辨率会拒绝使用该模式。
+
+先执行 `./lab test`。每组固定环境变量并用 `./lab replay calibration` 离线验证示范和策略接口，再用 `./lab capture calibration` 检查首个仿真场景。replay 使用示范数据，无法验证真实运行时内参。启用修正后，对照原请求中的 TEST_RUNTIME 字段，检查 fy 由约 336.46 变为约 288.13。测试夹具采用 Build Tower 初始木板投影，仅用于离线核验。评测策略不读取物体坐标。调试时将两种标定和两种推理档位的结果分别统计；相机修正属于对上游协议的修改。

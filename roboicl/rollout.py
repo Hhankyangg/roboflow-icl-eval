@@ -74,7 +74,7 @@ def eval_one_episode(env, model_client) -> None:
     }
     if config.include_head_calibration:
         observation["astra_meta"]["head_calibration_context"] = capture_head_calibration(
-            env, observation
+            env, observation, mode=config.head_intrinsics
         )
     policy_call(env, model_client, "update_obs", obs=observation)
 

@@ -28,7 +28,25 @@ def camera_arrays(camera):
     return k, transform, shape
 
 
-def capture_head_calibration(env, obs):
+def effective_intrinsics(runtime, configured, shape):
+    """Use RoboDojo's square-pixel projection for the verified native head stream.
+
+    Preserve the measured principal point and fx. Do not silently substitute
+    demonstration values or apply this correction to unknown camera profiles.
+    """
+    k, cfg = array(runtime), array(configured)
+    if (list(shape) != [480, 640, 3] or k.shape != (3, 3) or cfg.shape != (3, 3)
+            or not np.allclose(k, [[288.13254, 0, 320], [0, 336.46432, 240], [0, 0, 1]],
+                               rtol=0, atol=0.01)):
+        raise ValueError("Unverified runtime head camera profile")
+    result = k.copy()
+    result[1, 1] = k[0, 0]
+    if not np.allclose(result, cfg, rtol=0, atol=1e-4):
+        raise ValueError("Configured head camera disagrees with runtime projection")
+    return result
+
+
+def capture_head_calibration(env, obs, *, mode='runtime'):
     if env.num_envs != 1:
         raise ValueError('Head calibration requires one live environment')
     camera_manager = env.camera_manager
@@ -48,9 +66,15 @@ def capture_head_calibration(env, obs):
     shape = list(obs['vision']['cam_head']['color'].shape)
     if list(camera.get_resolution()) != [shape[1], shape[0]]:
         raise ValueError('Live RGB resolution differs from head calibration')
+    metadata = {'head_intrinsics': mode, 'raw_intrinsic_matrix': k.tolist()}
+    if mode == 'robodojo':
+        configured = camera_manager.get_camera_intrinsics(camera_id, env_id=0)
+        k = effective_intrinsics(k, configured, shape)
+    elif mode != 'runtime':
+        raise ValueError("Unknown head intrinsics mode")
     head = {'intrinsic_matrix': k.tolist(), 'camera_to_environment': transform.tolist(), 'shape': shape}
     camera_arrays(head)
     state = {key: plain(obs['state'][key]) for key in STATE_KEYS}
-    return {'source': 'TEST_RUNTIME', 'head_reference': head,
+    return {**metadata, 'source': 'TEST_RUNTIME', 'head_reference': head,
             'initial_sample': {'step': 0, 'state': state, 'head': head},
             'camera_source': 'Live Camera.get_intrinsics_matrix/get_world_pose(camera_axes=usd); environment origin subtracted'}

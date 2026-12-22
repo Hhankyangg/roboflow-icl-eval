@@ -100,8 +100,13 @@ class DialogueConfig:
     live_anchor_interval: int = 210  # Fallback only when private environment duration is unavailable.
     live_retain_latest: bool = False  # Reserve the final key slot for the latest complete chunk.
     tool_choice: str = 'act'
+    head_intrinsics: str = 'runtime'
 
     def __post_init__(self):
+        if self.head_intrinsics not in ('runtime', 'robodojo'):
+            raise ValueError('Unsupported head_intrinsics')
+        if self.head_intrinsics == 'robodojo' and not self.include_head_calibration:
+            raise ValueError('robodojo intrinsics require live calibration')
         if self.tool_choice not in ('act', 'required'):
             raise ValueError('tool_choice must be act or required')
         for field, low, high in (

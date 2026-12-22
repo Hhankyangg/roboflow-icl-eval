@@ -76,6 +76,11 @@ def profile(task, method, seed, endpoint, model):
         raise ValueError("ASTRA_TOOL_CHOICE must be act or required")
     if tool_choice == "required":
         p["harness_overrides"]["tool_choice"] = tool_choice
+    calibration = os.getenv("ROBOICL_HEAD_INTRINSICS", "runtime")
+    if calibration not in ("runtime", "robodojo"):
+        raise ValueError("ROBOICL_HEAD_INTRINSICS must be runtime or robodojo")
+    if calibration == "robodojo":
+        p["harness_overrides"]["head_intrinsics"] = calibration
     if method not in ("zero", "official"):
         p.update(
             reference_setting=str(refdir(task, method, seed) / "setting.json"),
