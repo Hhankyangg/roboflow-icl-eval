@@ -87,6 +87,10 @@ def replay(record):
         actions = model.get_action()
         if len(calls) != 1 or len(actions) != record["harness"]["execute_horizon"]:
             raise RuntimeError("Unexpected policy action count")
+        if record["harness"].get("cache_mode") == "implicit":
+            expected = record["harness"].get("prompt_cache_ttl", "30m")
+            if calls[0]["prompt_cache_options"]["ttl"] != expected:
+                raise RuntimeError("Cache TTL does not match the selected profile")
         print(
             record["robodojo_task"],
             record["harness_profile"]["id"],

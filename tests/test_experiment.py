@@ -44,6 +44,20 @@ def test_response_stream_mode(monkeypatch, tmp_path):
         profile(*args)
 
 
+def test_cache_duration_is_provider_and_model_specific():
+    from roboicl.policy.dialogue_policy import DialogueConfig
+
+    def ttl(domain, model):
+        p = profile("cover_blocks", "official", 42, "https://" + domain + "/api/v1/responses", model)
+        return p["harness_overrides"].get("prompt_cache_ttl", "30m")
+
+    assert ttl("www.autodl.art", "gpt-6.3-astra") == "5m"
+    assert ttl("www.autodl.art", "gpt-6-astra") == "30m"
+    assert ttl("example.org", "gpt-6.3-astra") == "30m"
+    with pytest.raises(ValueError, match="prompt_cache_ttl"):
+        DialogueConfig(prompt_cache_ttl="bad")
+
+
 def test_interruption_and_missing_result(tmp_path):
     case = tmp_path / "test"
     run = case / "attempt" / "run"

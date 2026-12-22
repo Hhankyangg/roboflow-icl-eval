@@ -66,6 +66,9 @@ def profile(task, method, seed, endpoint, model):
     base = "zero_shot_b25" if method == "zero" else "one_shot_j12_b12"
     p = read(CODE / f"configs/protocols/{base}.json")
     p.update(endpoint=endpoint, model=model)
+    # AutoDL rejects the upstream 30m cache duration for this model.
+    if model == "gpt-6.3-astra" and urlsplit(endpoint).hostname == "www.autodl.art":
+        p["harness_overrides"]["prompt_cache_ttl"] = "5m"
     stream = os.getenv("ASTRA_STREAM", "1")
     if stream not in ("0", "1"):
         raise ValueError("ASTRA_STREAM must be 0 or 1")

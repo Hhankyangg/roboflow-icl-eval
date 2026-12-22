@@ -101,8 +101,11 @@ class DialogueConfig:
     live_retain_latest: bool = False  # Reserve the final key slot for the latest complete chunk.
     tool_choice: str = 'act'
     head_intrinsics: str = 'runtime'
+    prompt_cache_ttl: str = '30m'
 
     def __post_init__(self):
+        if self.prompt_cache_ttl not in ('5m', '30m', '1h'):
+            raise ValueError('Unsupported prompt_cache_ttl')
         if self.head_intrinsics not in ('runtime', 'robodojo'):
             raise ValueError('Unsupported head_intrinsics')
         if self.head_intrinsics == 'robodojo' and not self.include_head_calibration:
@@ -736,7 +739,7 @@ class Model(BoundedModel):
         if self.dialogue_config.reasoning_summary != 'omit':
             payload['reasoning']['summary'] = self.dialogue_config.reasoning_summary
         if self.dialogue_config.cache_mode == 'implicit':
-            payload['prompt_cache_options'] = {'mode': 'implicit', 'ttl': '30m'}
+            payload['prompt_cache_options'] = {'mode': 'implicit', 'ttl': self.dialogue_config.prompt_cache_ttl}
             payload['prompt_cache_key'] = 'robodojo-'+self.stable_prefix_hash[:32]
         return payload
 
