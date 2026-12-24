@@ -158,7 +158,7 @@ def test_pair_protocol():
         == 2
     )
     with pytest.raises(ValueError):
-        expand(dict(read(CODE / "plans/retrieval.json"), tasks=["build_tower"]))
+        expand(dict(read(CODE / "plans/retrieval.json"), tasks=["organize_table"]))
 
 
 def test_resume_keeps_real_failure_and_separates_models(monkeypatch, tmp_path):
@@ -262,3 +262,19 @@ def test_layout0_queue_is_paired_and_uses_no_other_layout():
     assert base <= set(main)
     assert {m for t, s, l, m in set(main) - base} == {"visual_change", "action_diversity"}
     assert len(set(main + retrieval + opened)) == 116
+
+
+def test_all_retrieval_tasks():
+    from roboicl.retrieval_pool import locked_pool
+
+    jobs = expand(read(CODE / "plans/retrieval_all0.json"))
+    single = expand(read(CODE / "plans/layout0.json"))
+    assert len(set(jobs)) == len(jobs) == 63
+    assert {j[:3] for j in jobs} == {j[:3] for j in single}
+    existing = set(expand(read(CODE / "plans/retrieval0.json")))
+    assert len(set(jobs) - existing) == 60
+    assert locked_pool("deposit_coin") == read(CODE / "configs/pool.json")
+    for t, _, _, _ in jobs:
+        assert locked_pool(t)["task"] == t
+    with pytest.raises(ValueError, match="No locked retrieval pool"):
+        locked_pool("organize_table")

@@ -10,7 +10,6 @@ import h5py
 from PIL import Image
 
 from prepare import (
-    CODE,
     SETTING,
     candidates,
     data_root,
@@ -20,6 +19,7 @@ from prepare import (
     reference_record,
     write,
 )
+from roboicl.retrieval_pool import locked_pool
 from roboicl.reference import build, decode_image_bit, file_sha256
 from roboicl.policy.train_reference_bundle import bundle_digest, verify_reference_bundle
 from roboicl.policy.train_reference_checks import (
@@ -38,7 +38,7 @@ from selection.operators import get_operator
 def source_for(item, pool):
     source = (
         data_root()
-        / "runtime-data"
+        / ("runtime-data" if pool["task"] == "deposit_coin" else "retrieval-data")
         / pool["task"]
         / "train"
         / Path(item["repository_path"]).name
@@ -72,9 +72,7 @@ def source_for(item, pool):
 
 
 def pairs(task, methods, seed):
-    pool = read(CODE / "configs/pool.json")
-    if pool["task"] != task:
-        raise ValueError("No locked retrieval pool for " + task)
+    pool = locked_pool(task)
     row = reference_record(load_reference_setting(SETTING), task)
     h = row["reference_horizon"]
     choices, children = [], {}

@@ -38,6 +38,7 @@ from roboicl.policy.provider_compat import validate_api_mode, validate_endpoint
 from roboicl.paths import data_root as get_data_root, results_root as get_results_root, python_paths
 from roboicl.reference_setting import load_reference_setting, reference_record
 from roboicl.upstream import verify_submodules
+from roboicl.retrieval_pool import locked_pool
 
 
 def absolute_path(value):
@@ -205,7 +206,7 @@ def reference_preflight(task, shots, config, ref, profile, data_root):
             raise ValueError("One-shot protocol must name a reference_setting manifest")
         if shots == 2:
             setting = json.loads(Path(setting_file).read_text())
-            pool = json.loads((CODE / "configs/pool.json").read_text())
+            pool = locked_pool(task)
             refs = [dict(episode=e["source_episode"],sha256=e["sha256"],starts=e["selected_action_starts"])
                     for e in episodes]
             if (setting.get("schema") != "dataflow.pair.v1" or setting.get("pool") != pool

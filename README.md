@@ -112,3 +112,9 @@ retrieval 从锁定的 4 条训练示范里选 2 条，每条均匀取 6 个窗�
 `plans/calibration.json` 只包含 cover_blocks、deposit_coin 和 press_by_number 的 Official，seed 0，Layout 0。默认 `ROBOICL_HEAD_INTRINSICS=runtime` 保持上游相机读数。在实测的 640×480 头部图像上，设置 `ROBOICL_HEAD_INTRINSICS=robodojo` 后先核对实时矩阵与 RoboDojo 相机配置，仅将实时头部图像的 fy 按方形像素设置为 fx。原始值和生效值均写入 head_calibration_context.jsonl。其他相机、示范、图像、评测条件和执行限幅保持原样。遇到未知内参或分辨率会拒绝使用该模式。
 
 先执行 `./lab test`。每组固定环境变量并用 `./lab replay calibration` 离线验证示范和策略接口，再用 `./lab capture calibration` 检查首个仿真场景。replay 使用示范数据，无法验证真实运行时内参。启用修正后，对照原请求中的 TEST_RUNTIME 字段，检查 fy 由约 336.46 变为约 288.13。测试夹具采用 Build Tower 初始木板投影，仅用于离线核验。评测策略不读取物体坐标。调试时将两种标定和两种推理档位的结果分别统计；相机修正属于对上游协议的修改。
+
+### Layout 0 全任务双示范
+
+用 `./lab plan retrieval_all0` 查看 21 个任务 × 3 种检索方法。与 layout0 对齐 seed 0、Layout 0、筛选种子 42 和 12 个示范窗口。先做 `./lab prepare retrieval_all0`、`./lab dry retrieval_all0`，再按预算分批执行。若跨版本复用既有投币结果，执行时应从计划中排除 deposit_coin，用同一任务、布局和方法核对后合并。
+
+保留投币原有的 configs/pool.json，其余 20 个任务的训练集第 0 至 3 条锁定在 configs/retrieval-pools.json。存放至 data/retrieval-data/<task>/train，避免覆盖旧版单示范文件。每个方法用相同的四条候选，从每条选中的示范各取 6 个均匀窗口。若方法选中相同示范，保留顺序及各自的结果。与单示范比较时也改变了示范条数和取窗方式，只能解释为整套策略的差异。

@@ -27,6 +27,7 @@ from prepare import (
     write,
 )
 from roboicl.paths import results_root
+from roboicl.retrieval_pool import locked_pool
 from roboicl.reference_setting import load_reference_setting
 from roboicl.policy.provider_compat import validate_endpoint
 
@@ -52,8 +53,9 @@ def expand(plan):
         raise ValueError("Expected nonnegative integer indices")
     if set(plan["methods"]) - set(WINDOWS) - set(PAIRS) - {"zero"}:
         raise ValueError("Unknown selection method")
-    if set(plan["methods"]) & set(PAIRS) and plan["tasks"] != ["deposit_coin"]:
-        raise ValueError("Pair retrieval pool only available for deposit_coin")
+    if set(plan["methods"]) & set(PAIRS):
+        for task in plan["tasks"]:
+            locked_pool(task)
     allowed = refs + opened if plan["methods"] == ["zero"] else refs
     if set(plan["tasks"]) - set(allowed):
         raise ValueError("Unknown task or one-shot method requested on Open")
