@@ -117,4 +117,6 @@ retrieval 从锁定的 4 条训练示范里选 2 条，每条均匀取 6 个窗�
 
 用 `./lab plan retrieval_all0` 查看 21 个任务 × 3 种检索方法。与 layout0 对齐 seed 0、Layout 0、筛选种子 42 和 12 个示范窗口。先做 `./lab prepare retrieval_all0`、`./lab dry retrieval_all0`，再按预算分批执行。若跨版本复用既有投币结果，执行时应从计划中排除 deposit_coin，用同一任务、布局和方法核对后合并。
 
-保留投币原有的 configs/pool.json，其余 20 个任务的训练集第 0 至 3 条锁定在 configs/retrieval-pools.json。存放至 data/retrieval-data/<task>/train，避免覆盖旧版单示范文件。每个方法用相同的四条候选，从每条选中的示范各取 6 个均匀窗口。若方法选中相同示范，保留顺序及各自的结果。与单示范比较时也改变了示范条数和取窗方式，只能解释为整套策略的差异。
+保留投币原有的 configs/pool.json，其余 20 个任务按编号从 0 开始取前 4 条合格训练示范，锁定在 configs/retrieval-pools.json。存放至 data/retrieval-data/<task>/train，避免覆盖旧版单示范文件。每个方法用相同的四条候选，从每条选中的示范各取 6 个均匀窗口。若方法选中相同示范，保留顺序及各自的结果。与单示范比较时也改变了示范条数和取窗方式，只能解释为整套策略的差异。
+
+每条示范必须从第 0 帧开始，并满足该任务的动作限制。swap_blocks 跳过编号 0 和 4，取 1、2、3、5。fill_egg_holder 跳过编号 2，取 0、1、3、4。跳过的示范及其后续补位均在模型推理前确定，仅依据训练数据。

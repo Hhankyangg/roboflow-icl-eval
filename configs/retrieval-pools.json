@@ -133,12 +133,6 @@
     ],
     "swap_blocks": [
       {
-        "episode": 0,
-        "repository_path": "data/RoboDojo/swap_blocks/arx_x5/data/episode_0000000.hdf5",
-        "sha256": "9769259cc65814a99e74b3b97a362f42135af76e646bd72c640358116df0efaf",
-        "size": 385135514
-      },
-      {
         "episode": 1,
         "repository_path": "data/RoboDojo/swap_blocks/arx_x5/data/episode_0000001.hdf5",
         "sha256": "025df44e23a377dcb67d758c915421986017c7750ac320f026bd935988d283f3",
@@ -155,6 +149,12 @@
         "repository_path": "data/RoboDojo/swap_blocks/arx_x5/data/episode_0000003.hdf5",
         "sha256": "a42fcd7901277c9f8a3b5966cd6643cb4d8c49c5b1100c7f0934a33f6f5c4e9c",
         "size": 378275136
+      },
+      {
+        "episode": 5,
+        "repository_path": "data/RoboDojo/swap_blocks/arx_x5/data/episode_0000005.hdf5",
+        "sha256": "ecaab7c929ebdb6f5ff373f7cfc9434edc0fec9e3f2d36098433ada3c98abf55",
+        "size": 421264215
       }
     ],
     "build_tower": [
@@ -379,16 +379,16 @@
         "size": 534616843
       },
       {
-        "episode": 2,
-        "repository_path": "data/RoboDojo/fill_egg_holder/arx_x5/data/episode_0000002.hdf5",
-        "sha256": "1245ca500b2156edd26496b11be2c0c36d0575cc48fb7868f01ba3159991a747",
-        "size": 337038760
-      },
-      {
         "episode": 3,
         "repository_path": "data/RoboDojo/fill_egg_holder/arx_x5/data/episode_0000003.hdf5",
         "sha256": "b4ae94538642c028c8484fefd992de3162932681c44befd90b3272d86881ebeb",
         "size": 481936306
+      },
+      {
+        "episode": 4,
+        "repository_path": "data/RoboDojo/fill_egg_holder/arx_x5/data/episode_0000004.hdf5",
+        "sha256": "4b1eeebba43f33988022e1c94a91cf94ea867002443f26a4bc5bbde602edca59",
+        "size": 497808574
       }
     ],
     "fill_pen_holder": [
@@ -520,6 +520,15 @@
         "sha256": "8c89bf273d457c49dab920408acec9de53a08075e5fdf09957c8ae0126f7a7f6",
         "size": 383062911
       }
+    ]
+  },
+  "excluded_initial_windows": {
+    "swap_blocks": [
+      0,
+      4
+    ],
+    "fill_egg_holder": [
+      2
     ]
   }
 }

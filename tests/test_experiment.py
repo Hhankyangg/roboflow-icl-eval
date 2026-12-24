@@ -278,3 +278,12 @@ def test_all_retrieval_tasks():
         assert locked_pool(t)["task"] == t
     with pytest.raises(ValueError, match="No locked retrieval pool"):
         locked_pool("organize_table")
+
+
+def test_pair_pools_skip_invalid_initial_windows():
+    from roboicl.retrieval_pool import locked_pool
+
+    for task, expected in [("swap_blocks", [1, 2, 3, 5]), ("fill_egg_holder", [0, 1, 3, 4])]:
+        episodes = locked_pool(task)["episodes"]
+        assert [e["episode"] for e in episodes] == expected
+        assert len({e["sha256"] for e in episodes}) == 4
