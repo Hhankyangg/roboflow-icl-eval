@@ -62,7 +62,31 @@ def fk(urdf, cfg, arm, targets):
     return np.column_stack((pos, np.roll(Rotation.from_matrix(orientation).as_quat(), 1, axis=1)))
 
 
-def windows(states, commands, profile, key):
+def gripper_events(openings):
+    """TRAIN only. Index transitions by their source frame, like window starts."""
+    x = np.asarray(openings, dtype=float)
+    if x.ndim != 1 or not np.isfinite(x).all() or np.any((x < 0) | (x > 1)):
+        raise ValueError("Expected normalized gripper drive targets")
+    delta = np.diff(x)
+    direction = np.where(np.abs(delta) > 1e-6, np.sign(delta), 0)
+    markers = set()
+    i = 0
+    while i < len(delta):
+        end = i + 1
+        while end < len(delta) and direction[end] == direction[i]:
+            end += 1
+        distance = abs(x[end] - x[i])
+        if direction[i] and distance >= 0.1 - 1e-9:
+            # Mark the first command, half-travel crossing and last command
+            # once each, regardless of the sampling rate or move duration.
+            travel = np.abs(x[i + 1:end + 1] - x[i])
+            half = i + int(np.argmax(travel >= distance / 2))
+            markers.update((i, half, end - 1))
+        i = end
+    return sorted(markers)
+
+
+def windows(states, commands, profile, key, markers):
     adapter = RoboTwinAdapter(profile)
     hz = profile.control_hz
     for t in range(len(states) - H):
@@ -81,8 +105,7 @@ def windows(states, commands, profile, key):
                for off, limit in [(0, .03), (7, .03), (3, .15), (10, .15)]):
             continue
         for s, off in zip(SIDES, (0, 7)):
-            op = np.r_[states[t][s + "_ee_joint_state"], a[:, off+6]]
-            events += np.count_nonzero(np.abs(np.diff(op)) >= .1)
+            events += sum(t <= j < t + H for j in markers[s])
             events += np.count_nonzero(np.diff(np.linalg.norm(a[:, off:off+3], axis=1) > 1e-4))
         for idx, target in enumerate(adapter.decode_actions(rows, states[t]), t + 1):
             for s in SIDES:
@@ -128,14 +151,24 @@ def prepare(root, demo, output, task="adjust_bottle", episode=0):
                 states[i][s+"_ee_joint_state"] = [float(f[f"endpose/{s}_gripper"][i])]
                 commands[i][s+"_ee_pose"] = goal[i].tolist()
                 commands[i][s+"_ee_joint_state"] = [float(f[f"joint_action/{s}_gripper"][i])]
-        items = list(windows(states, commands, profile, key))
+        markers = {
+            s: gripper_events([cmd[s + "_ee_joint_state"][0] for cmd in commands])
+            for s in SIDES
+        }
+        items = list(windows(states, commands, profile, key, markers))
         pool = [x for x, _ in items]
         rows = {x.start:a for x,a in items}
         print("eligible",len(pool),"of",n-H,"events",sum(w.event_score for w in pool))
         if pool[0].start != 0 or pool[-1].stop != n-1:
             raise ValueError("Need valid start and terminal anchors")
-        for method in ["event_coverage","random"]:
-            selected = get_operator("window."+method).select(pool,WindowRequest(K,seed=42))
+        for folder_name, method, seed in (
+            ("event_coverage", "event_coverage", 42),
+            ("uniform", "uniform", 42),
+            ("random", "random", 42),
+            ("random_43", "random", 43),
+            ("random_44", "random", 44),
+        ):
+            selected = get_operator("window." + method).select(pool, WindowRequest(K, seed=seed))
             starts = [v.item.start for v in selected.items]
             assets = {}
             def observation(i):
@@ -151,14 +184,18 @@ def prepare(root, demo, output, task="adjust_bottle", episode=0):
                 return dict(frame=i,timestamp=i/profile.control_hz,images=images,state=states[i])
             examples = [dict(start=observation(t), result=observation(t+H),actions=rows[t]) for t in starts]
             provenance = dict(task=task,source=src.name,sha256=key,method=method,starts=starts,
-                selection_seed=42,targets="FK of joint drive targets at t+1, t+2", clock="nominal 250/15 Hz",
+                selection_seed=seed, gripper_rule="monotone_drive_v2",
+                gripper_transitions=markers,
+                gripper_events=[sum(t <= j < t + H for side in SIDES for j in markers[side])
+                                for t in starts],
+                targets="FK of joint drive targets at t+1, t+2", clock="nominal 250/15 Hz",
                 events=[v.item.event_score for v in selected.items])
             document = dict(schema=SCHEMA,profile=profile.to_dict(),instruction=caption,horizon=H,
                  total_windows=K,episodes=[dict(key=key,total_frames=n,instruction=caption,examples=examples)],
                  budget=dict(max_images=50,reserved_live_images=6,max_text_bytes=400000),
                  provenance=provenance)
-            write_context(ContextPack(document,assets),output/method)
-            print(method, starts,provenance["events"])
+            write_context(ContextPack(document,assets),output/folder_name)
+            print(folder_name, starts,provenance["events"])
 
 
 if __name__ == "__main__":

@@ -42,3 +42,21 @@ def test_twin_fk_link_frame_and_wxyz():
     assert np.allclose(pose[:3], [1,1,0])
     assert np.allclose(rot(pose[3:]).apply([1,0,0]), [0,1,0])
     assert np.allclose(rot(pose[3:]).apply([0,0,1]), [0,0,1])
+
+
+def test_twin_gripper_marks_slow_open_and_close():
+    from twin_demo import gripper_events
+
+    closed = np.linspace(1, 0, 15)
+    assert abs(np.diff(closed)).max() < .1
+    targets = np.r_[1, closed, 0, closed[::-1]]
+    assert gripper_events(targets) == [1, 7, 14, 17, 23, 30]
+
+
+def test_twin_gripper_deduplicates_short_moves_and_ignores_jitter():
+    from twin_demo import gripper_events
+
+    assert gripper_events([1, 1, 0, 0, 1]) == [1, 3]
+    assert gripper_events([1, .98, .96, .98, .96, .99]) == []
+    assert gripper_events([1, .95, .9, .9]) == [0, 1]
+    assert gripper_events([0] * 140) == []
