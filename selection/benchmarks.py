@@ -207,7 +207,7 @@ class CartesianAdapter:
             position, rotation = self.pose(columns[arm.state_pose][index])
             state[f"{arm.side}_ee_pose"] = [
                 *position.tolist(),
-                *rotation.as_quat(scalar_first=True).tolist(),
+                *np.roll(rotation.as_quat(), 1).tolist(),
             ]
             state[f"{arm.side}_ee_joint_state"] = np.asarray(
                 columns[arm.state_gripper][index], dtype=float
@@ -280,9 +280,9 @@ class CartesianAdapter:
                         "invalid observed pose or out-of-bounds policy action"
                     )
                 rotation = Rotation.from_rotvec(block[3:6]) * Rotation.from_quat(
-                    old[3:], scalar_first=True
+                    np.roll(old[3:], -1)
                 )
-                target = np.r_[old[:3] + block[:3], rotation.as_quat(scalar_first=True)]
+                target = np.r_[old[:3] + block[:3], np.roll(rotation.as_quat(), 1)]
                 targets[arm.side] = target
                 command[f"{arm.side}_ee_pose"] = target.tolist()
                 command[f"{arm.side}_ee_joint_state"] = [float(block[6])]

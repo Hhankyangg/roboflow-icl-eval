@@ -1,5 +1,6 @@
 """One RGB-to-prompt encoding path for TRAIN and live camera observations."""
 import base64
+from contextvars import ContextVar
 from copy import deepcopy
 from functools import lru_cache
 from io import BytesIO
@@ -20,6 +21,7 @@ CAMERA_IMAGE_ENCODING = {
 
 TRIPTYCH_CAMERA_ORDER = ('cam_left_wrist', 'cam_head', 'cam_right_wrist')
 TRIPTYCH_PANEL_SIZE_WH = (640, 480)
+panel_size = ContextVar("panel_size", default=TRIPTYCH_PANEL_SIZE_WH)
 
 
 def image_layout_content(image_layout='separate'):
@@ -27,9 +29,10 @@ def image_layout_content(image_layout='separate'):
     image_layout_metadata(image_layout)
     if image_layout == 'separate':
         return []
+    w, h = panel_size.get()
     return [{'type': 'input_text', 'text': (
-        'Images are native 1920x480 triptychs: left wrist | head | right wrist, '
-        'each 640x480. Head pixels map as uv_triptych = uv_head + [640,0].')}]
+        f'Images are native {3*w}x{h} triptychs: left wrist | head | right wrist, '
+        f'each {w}x{h}. Head pixels map as uv_triptych = uv_head + [{w},0].')}]
 
 
 
@@ -39,7 +42,7 @@ def image_layout_metadata(image_layout='separate'):
         return {'layout': 'separate'}
     if image_layout != 'triptych':
         raise ValueError('Unknown camera image layout')
-    width, height = TRIPTYCH_PANEL_SIZE_WH
+    width, height = panel_size.get()
     return {
         'layout': 'triptych',
         'camera_order': list(TRIPTYCH_CAMERA_ORDER),
@@ -69,7 +72,7 @@ def image_encoding(profile='thumbnail_jpeg', detail='low', image_layout='separat
             raise ValueError('Triptych layout requires the native_jpeg image profile')
         contract.update(max_size_wh=layout['size_wh'], exact_size_wh=layout['size_wh'],
                         output_chroma_subsampling=0, image_layout=layout,
-                        source_camera_size_wh=list(TRIPTYCH_PANEL_SIZE_WH))
+                        source_camera_size_wh=list(panel_size.get()))
     return contract
 
 
@@ -123,15 +126,15 @@ def _triptych_image(images, cameras):
     missing = [camera for camera in TRIPTYCH_CAMERA_ORDER if camera not in images]
     if missing:
         raise ValueError(f'Triptych layout is missing camera images: {missing}')
-    return _compose_triptych(tuple(images[camera] for camera in TRIPTYCH_CAMERA_ORDER))
+    return _compose_triptych(tuple(images[camera] for camera in TRIPTYCH_CAMERA_ORDER), panel_size.get())
 
 
 @lru_cache(maxsize=128)
-def _compose_triptych(urls):
+def _compose_triptych(urls, size):
     """Reuse immutable source URLs, with a bounded cache for repeated TRAIN frames."""
     source_contract = image_encoding('native_jpeg')
-    source_contract['exact_size_wh'] = list(TRIPTYCH_PANEL_SIZE_WH)
-    width, height = TRIPTYCH_PANEL_SIZE_WH
+    source_contract['exact_size_wh'] = list(size)
+    width, height = size
     panorama = Image.new('RGB', (3 * width, height))
     for index, url in enumerate(urls):
         _validate_image(url, source_contract)

@@ -63,6 +63,7 @@ PY
   twin-init)
     if [[ ! -d work/RoboTwin/.git ]]; then git clone --no-checkout https://github.com/RoboTwin-Platform/RoboTwin.git work/RoboTwin; fi
     git -C work/RoboTwin checkout --detach 11702113eb0ef07d57222e2de88770d020b925c5 ;;
+  twin-prepare) "${ROBOTWIN_PYTHON:?Set ROBOTWIN_PYTHON}" twin_demo.py "$@" ;;
   twin) CUDA_VISIBLE_DEVICES=$GPU "${ROBOTWIN_PYTHON:?Set ROBOTWIN_PYTHON}" twin.py "$@" ;;
   compare) "$p" compare.py "$@" ;;
   plan|prepare|dry|capture|run|report|replay)
@@ -76,5 +77,6 @@ PY
     ./lab capture "${1:-smoke}" ;;
   *) echo './lab init | offline [check or retrieval] | sim-install | doctor | assets | test | ready [PLAN]'
      echo './lab plan|prepare|dry|replay|capture|report [PLAN] | run PLAN --limit N'
+     echo './lab twin-prepare ROOT DEMO OUTPUT'
      echo './lab twin-init | twin TASK [--episodes N] [--run]' ;;
 esac

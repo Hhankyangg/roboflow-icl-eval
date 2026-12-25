@@ -120,3 +120,27 @@ retrieval 从锁定的 4 条训练示范里选 2 条，每条均匀取 6 个窗�
 保留投币原有的 configs/pool.json，其余 20 个任务按编号从 0 开始取前 4 条合格训练示范，锁定在 configs/retrieval-pools.json。存放至 data/retrieval-data/<task>/train，避免覆盖旧版单示范文件。每个方法用相同的四条候选，从每条选中的示范各取 6 个均匀窗口。若方法选中相同示范，保留顺序及各自的结果。与单示范比较时也改变了示范条数和取窗方式，只能解释为整套策略的差异。
 
 每条示范必须从第 0 帧开始，并满足该任务的动作限制。swap_blocks 跳过编号 0 和 4，取 1、2、3、5。fill_egg_holder 跳过编号 2，取 0、1、3、4。跳过的示范及其后续补位均在模型推理前确定，仅依据训练数据。
+
+### RoboTwin 2.0 单示范配对验证
+
+限定 adjust_bottle、demo_clean、双臂 ALOHA-AgileX、一个评测种子。训练源与版本见 `configs/twin_pair_sources.json`。从该数据集下载清单中的三个压缩包，核对文件长度和 SHA-256。将对象与机器人解压到 RoboTwin 的 assets，按上游方式运行 scripts/update_embodiment_config_path.py。将训练包解压到数据目录。使用独立 Python 3.11 环境，实测 SAPIEN 3.0.0b1、mplib 0.2.1、cuRobo v0.7.8、warp-lang 1.12.0、PyTorch 2.4.1、SciPy 1.10.1、NumPy 1.26.4。此处只采 RGB、末端位姿和关节目标，未开启点云。
+
+令 RT 指向指定 RoboTwin 源码，TRAIN 指向解压后的 aloha-agilex_clean_50 目录，PACK 指向一个新目录，三个变量都使用绝对路径。导出 ROBOTWIN_PYTHON。先做无 API 检查。
+
+```bash
+./lab test
+./lab twin-prepare "$RT" "$TRAIN" "$PACK"
+./lab twin adjust_bottle --root "$RT" --pair --pack "$PACK/event_coverage" --probe
+./lab twin adjust_bottle --root "$RT" --pair --pack "$PACK/random" --probe
+```
+
+两组都从 episode0.hdf5 取得训练窗口。根据 URDF 将记录中的关节驱动目标变换到源末端位姿，用后两帧的目标生成两个世界坐标增量。夹爪目标直接取对应的关节指令。示范时间只按 250 Hz 仿真每 15 步采样估算。选择时锁定首尾，Random 使用选择种子 42，Event Coverage 使用同一组候选和 RoboDojo 的开合与运动切换规则。示范指令来自训练集的第一条含 upright 并且不指定手臂的合格描述。评测指令由官方评测器按实际种子生成。三视角分别为左腕、头部、右腕，原始 320×240 横拼。每组 12 个窗口，共 24 张训练图，首轮含实时画面共 25 张。模型每次预测两个目标，仿真先执行一个再观察。
+
+确认两个 probe.json 各有一次有效上移动作且 case-*.json 的实际种子、任务和指令完全相同。导出 EXPECT 为该 case 文件的绝对路径。设置 AutoDL 的 ASTRA_ENDPOINT、ASTRA_MODEL、ASTRA_REASONING_EFFORT 和仅在运行时提供的 ASTRA_API_KEY。下列每行均启动一条新的付费轨迹，重复运行会再次计费。
+
+```bash
+./lab twin adjust_bottle --root "$RT" --pair --pack "$PACK/event_coverage" --run --expect "$EXPECT"
+./lab twin adjust_bottle --root "$RT" --pair --pack "$PACK/random" --run --expect "$EXPECT"
+```
+
+使用官方专家筛查有效场景，每条最多 400 次动作尝试。评测用官方 _result.txt、episodes.jsonl 和视频核对结果，费用统计取 budget.jsonl 的返回用量。probe 与正式评测目录隔离。RoboTwin 的成功标记为二元值，任务间的得分与 RoboDojo 分开报告。

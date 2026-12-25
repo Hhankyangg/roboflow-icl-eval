@@ -23,10 +23,11 @@ from .context import ContextPack, validate_context
 def _images(observation, profile, assets):
     cameras = [name for _, name in profile.cameras]
     if profile.image_layout == "triptych":
-        canvas = Image.new("RGB", (1920, 480))
+        w, h = (320, 240) if profile.name == "robotwin" else (640, 480)
+        canvas = Image.new("RGB", (3*w, h))
         for i, camera in enumerate(cameras):
             with Image.open(BytesIO(assets[observation["images"][camera]])) as image:
-                canvas.paste(image, (i * 640, 0))
+                canvas.paste(image, (i * w, 0))
         data = BytesIO()
         canvas.save(data, format="JPEG", quality=90, subsampling=0)
         images = [data.getvalue()]

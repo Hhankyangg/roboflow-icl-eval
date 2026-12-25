@@ -24,19 +24,27 @@ class LiveModel(Model):
 
 
 class Bridge:
-    def __init__(self, model_name, pack_dir=None):
+    def __init__(self, model_name, pack_dir=None, bind_task=None):
         self.pending = None
         self.env = None
         config = {"model": model_name}
         self.pack = pack_dir
         if pack_dir:
-            from selection.context import load_context, validate_context
+            from selection.context import ContextPack, load_context, validate_context
             from selection.roboicl import make_policy_class
 
             pack = load_context(pack_dir)
             self.adapter = RoboTwinAdapter(validate_context(pack))
+            provider = pack
+            if bind_task:
+                if pack.document["provenance"]["task"] != bind_task:
+                    raise ValueError("TRAIN and LIVE tasks differ")
+                # Only the query text comes from LIVE. The TRAIN caption, images,
+                # commands and selected starts stay exactly as sealed.
+                def provider(initial):
+                    return ContextPack(dict(pack.document, instruction=initial["instruction"]), pack.assets)
             self.model = make_policy_class()(
-                config, context_provider=pack, benchmark_adapter=self.adapter
+                config, context_provider=provider, benchmark_adapter=self.adapter
             )
         else:
             # No source timeline for zero-shot. The nominal training frequency is unused.
@@ -71,7 +79,6 @@ class Bridge:
                 raise ValueError("RoboTwin attempted action count changed unexpectedly")
             meta.update(
                 executed_action=target,
-                controller_event={"type": "native_waypoint_attempt_returned"},
             )
         elif step:
             raise ValueError("Missing previous action receipt")
@@ -115,6 +122,7 @@ class Bridge:
                         task=task,
                         seed=int(seed),
                         success=bool(success),
+                        steps=int(self.env.take_action_cnt),
                         pending=self.pending is not None,
                     )
                 )
@@ -132,7 +140,11 @@ def main():
     parser.add_argument(
         "--config", choices=["demo_clean", "demo_randomized"], default="demo_clean"
     )
-    parser.add_argument("--run", action="store_true")
+    parser.add_argument("--pair", action="store_true", help="Native 320x240 clean ALOHA one-shot profile")
+    parser.add_argument("--expect", type=Path, help="Match the seed and instruction of a no-API probe")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--run", action="store_true")
+    mode.add_argument("--probe", action="store_true", help="One simulated waypoint, no network or score")
     args = parser.parse_args()
     if args.episodes < 1 or args.seed < 0 or not args.task.isidentifier():
         parser.error("Invalid task, seed or episode count")
@@ -146,7 +158,13 @@ def main():
         raise ValueError("Unexpected RoboTwin commit")
     if not (root / "envs" / (args.task + ".py")).is_file():
         raise FileNotFoundError(args.task)
-    if not args.run:
+    if args.pair and (not args.pack or args.task != "adjust_bottle" or args.episodes != 1
+                      or args.config != "demo_clean"):
+        parser.error("--pair requires a single clean adjust_bottle rollout and --pack")
+    if args.probe:
+        os.environ.update(ASTRA_API_KEY="offline", ASTRA_ENDPOINT="https://offline.invalid/v1/responses")
+        os.environ.setdefault("ASTRA_MODEL","offline")
+    if not (args.run or args.probe):
         print("Task exists. Add --run for paid evaluation.")
         return
     from urllib.parse import urlsplit
@@ -162,18 +180,35 @@ def main():
         parser.error("Use HTTPS without embedded credentials")
     if not os.environ.get("ASTRA_API_KEY") or not os.environ.get("ASTRA_MODEL"):
         parser.error("Missing ASTRA_API_KEY or ASTRA_MODEL")
-    folder = results_root() / "twin"
+    if args.pair:
+        from roboicl.policy.observation_images import panel_size
+        panel_size.set((320, 240))
+    expected = json.loads(args.expect.read_text()) if args.expect else None
+    folder = results_root() / ("probe" if args.probe else "twin")
     folder.mkdir(parents=True, exist_ok=True)
     out = Path(tempfile.mkdtemp(prefix=args.task + "-", dir=folder))
     print("RoboTwin logs", out, flush=True)
     os.environ.pop("ASTRA_DEMO_MANIFEST", None)
     os.environ.update(
         ASTRA_LOG_DIR=str(out),
-        ASTRA_HARNESS_CONFIG=str(CODE / "configs/twin.json"),
-        ASTRA_STREAM="1",
+        ASTRA_HARNESS_CONFIG=str(CODE / ("configs/twin_pair.json" if args.pair else "configs/twin.json")),
+        ASTRA_STREAM="0" if args.pair else os.environ.get("ASTRA_STREAM", "1"),
         ASTRA_API_MODE="responses",
     )
-    bridge = Bridge(os.environ["ASTRA_MODEL"], args.pack)
+    bridge = Bridge(os.environ["ASTRA_MODEL"], args.pack, args.task if args.pair else None)
+    os.environ.pop("ASTRA_API_KEY", None)  # never pass provider credentials to children
+    if args.probe:
+        def offline(payload):
+            images = [v for item in payload["input"] for v in item.get("content", [])
+                      if v.get("type") == "input_image"]
+            if args.pair and (len(images) != 25 or payload["tool_choice"] != "required"):
+                raise ValueError("Unexpected probe prompt")
+            row = [0,0,.01,0,0,0,1,0,0,.01,0,0,0,1]
+            print("Offline prompt images", len(images), flush=True)
+            return dict(output=[dict(type="function_call",name="act",call_id="probe1",
+                arguments=json.dumps(dict(actions=[row,row],execution_note="Probe upward waypoint")))],
+                usage=dict(input_tokens=1,output_tokens=1))
+        bridge.model._request = offline
     os.chdir(root)
     sys.path[:0] = [str(root), str(root / "scripts")]
     evaluator = importlib.import_module("eval_policy_xpolicylab")
@@ -182,9 +217,42 @@ def main():
     Sapien_TEST()
     evaluator.build_policy_client = lambda config: bridge
     evaluator.robotwin_obs_to_xpolicylab = bridge.observe
-    evaluator.notify_trial_end = lambda client, task, seed, success: client.finish(
-        task, seed, success
-    )
+    class ProbeComplete(Exception):
+        pass
+
+    def before(client, task, seed, instruction, action_type):
+        case = dict(task=task,seed=int(seed),instruction=instruction,action_type=action_type)
+        if expected and case != expected:
+            raise RuntimeError("Trial seed or instruction differs from paired probe")
+        target = out / f"case-{seed}.json"
+        with target.open("x") as f:
+            json.dump(case, f)
+        print("Test case",case,flush=True)
+
+    def finish(client, task, seed, success):
+        env = client.env
+        if args.probe:
+            if env.take_action_cnt != 1 or client.pending is None:
+                raise RuntimeError("Probe did not dispatch a waypoint")
+            obs = client.observe(env.get_obs(), task_env=env, instruction=env.get_instruction())
+            client.call(func_name="update_obs", obs=obs)
+            client.model.finalize()
+            states = [client.model.archive[i]["state"] for i in (0,1)]
+            dz = [states[1][k+"_ee_pose"][2]-states[0][k+"_ee_pose"][2] for k in ("left","right")]
+            print("No API. Observed displacements",dz,flush=True)
+            (out / "probe.json").write_text(json.dumps(dict(seed=int(seed),dz=dz)))
+            env.close_env()
+            raise ProbeComplete
+        if not success and env.take_action_cnt < env.step_lim:
+            raise RuntimeError("Simulator ended early without a valid score")
+        client.finish(task,seed,success)
+        if client.pending is not None:
+            raise RuntimeError("Missing final waypoint receipt")
+
+    evaluator.prepare_policy_case = before
+    evaluator.notify_trial_end = finish
+    if args.probe:
+        evaluator.is_episode_end = lambda env: env.take_action_cnt >= 1
     evaluator.build_eval_save_dir = lambda *a: out
     sys.argv = [
         "eval_policy_xpolicylab.py",
@@ -203,6 +271,8 @@ def main():
     ]
     config = evaluator.parse_args()
     config.update(action_type="ee")
+    if args.pair:
+        config["max_seed_attempts"] = 5
     (out / "protocol.json").write_text(
         json.dumps(
             dict(
@@ -214,7 +284,11 @@ def main():
             indent=2,
         )
     )
-    evaluator.main(config)
+    try:
+        evaluator.main(config)
+    except ProbeComplete:
+        if not args.probe:
+            raise
 
 
 if __name__ == "__main__":

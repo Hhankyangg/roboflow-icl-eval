@@ -1,0 +1,34 @@
+{
+  "predict_horizon": 2,
+  "execute_horizon": 1,
+  "fixed_predict_horizon": true,
+  "action_space": "ee_delta",
+  "delta_frame": "world",
+  "max_translation_m": 0.03,
+  "max_rotation_rad": 0.15,
+  "feedback_frames": 1,
+  "feedback_cameras": [
+    "cam_head",
+    "cam_left_wrist",
+    "cam_right_wrist"
+  ],
+  "demo_cameras": [
+    "cam_head",
+    "cam_left_wrist",
+    "cam_right_wrist"
+  ],
+  "image_layout": "triptych",
+  "image_profile": "native_jpeg",
+  "image_detail": "original",
+  "include_head_calibration": false,
+  "ik_continuity_guard": false,
+  "live_anchor_count": 3,
+  "live_retain_latest": true,
+  "max_context_images": 50,
+  "train_result_observations": true,
+  "prompt_cache_ttl": "5m",
+  "max_transport_attempts": 3,
+  "reasoning_effort": "xhigh",
+  "tool_choice": "required",
+  "max_action_corrections": 2
+}

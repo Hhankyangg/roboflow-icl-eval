@@ -103,9 +103,10 @@ def validate_context(pack):
             with Image.open(BytesIO(assets[path])) as img:
                 if img.format != "JPEG" or img.mode != "RGB":
                     raise ValueError("context images must be RGB JPEG")
-                if profile.image_layout == "triptych" and img.size != (640, 480):
+                size = (320, 240) if profile.name == "robotwin" else (640, 480)
+                if profile.image_layout == "triptych" and img.size != size:
                     raise ValueError(
-                        "stock triptych camera tiles must be native 640x480"
+                        f"triptych camera tiles must be native {size}"
                     )
                 img.load()
             used.add(path)

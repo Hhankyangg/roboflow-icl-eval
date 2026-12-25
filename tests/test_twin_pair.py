@@ -1,0 +1,44 @@
+import base64
+from io import BytesIO
+from xml.etree import ElementTree as ET
+import numpy as np
+from PIL import Image
+
+from roboicl.policy import observation_images as images
+from twin_demo import ORDER, fk, rot
+
+
+def test_twin_native_panels_are_scoped_and_in_order():
+    assert images.image_layout_metadata("triptych")["size_wh"] == [1920, 480]
+    tag = images.panel_size.set((320, 240))
+    try:
+        tiles = {}
+        for i, name in enumerate(ORDER):
+            array = np.zeros((240, 320, 3), dtype=np.uint8)
+            array[:, :, i] = 250
+            tiles[name] = images.encode_camera_rgb(array, "native_jpeg")
+        part, = images.camera_input_parts(0, tiles, ORDER, profile="native_jpeg",
+                                           detail="original", image_layout="triptych")
+        raw = base64.b64decode(part["image_url"].split(",")[1])
+        rgb = np.asarray(Image.open(BytesIO(raw)))
+        assert rgb.shape == (240, 960, 3)
+        assert list(rgb[100, [160, 480, 800]].argmax(axis=1)) == [0, 1, 2]
+        assert "960x240" in images.image_layout_content("triptych")[0]["text"]
+    finally:
+        images.panel_size.reset(tag)
+    assert images.image_layout_metadata("triptych")["size_wh"] == [1920, 480]
+
+
+def test_twin_fk_link_frame_and_wxyz():
+    urdf = ET.fromstring("""<robot>
+        <joint name="j" type="revolute">
+            <child link="hand"/><parent link="root"/>
+            <origin xyz="1 0 0" rpy="0 0 0"/><axis xyz="0 0 1"/>
+        </joint></robot>""")
+    cfg = dict(arm_joints_name=[["j"]], move_group=["hand"],
+               robot_pose=[[0,1,0,1,0,0,0]], delta_matrix=np.eye(3),
+               global_trans_matrix=np.diag([1,-1,-1]), gripper_bias=.12)
+    pose = fk(urdf, cfg, "left", np.array([[np.pi/2]]))[0]
+    assert np.allclose(pose[:3], [1,1,0])
+    assert np.allclose(rot(pose[3:]).apply([1,0,0]), [0,1,0])
+    assert np.allclose(rot(pose[3:]).apply([0,0,1]), [0,0,1])
