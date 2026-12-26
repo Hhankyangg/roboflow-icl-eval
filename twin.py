@@ -158,9 +158,9 @@ def main():
         raise ValueError("Unexpected RoboTwin commit")
     if not (root / "envs" / (args.task + ".py")).is_file():
         raise FileNotFoundError(args.task)
-    if args.pair and (not args.pack or args.task != "adjust_bottle" or args.episodes != 1
+    if args.pair and (not args.pack or args.episodes != 1
                       or args.config != "demo_clean"):
-        parser.error("--pair requires a single clean adjust_bottle rollout and --pack")
+        parser.error("--pair requires a single clean rollout and --pack")
     if args.probe:
         os.environ.update(ASTRA_API_KEY="offline", ASTRA_ENDPOINT="https://offline.invalid/v1/responses")
         os.environ.setdefault("ASTRA_MODEL","offline")

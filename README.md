@@ -154,3 +154,18 @@ RoboTwin 的夹爪规则 monotone_drive_v2 按训练示范的关节驱动目标�
 ```
 
 使用官方专家筛查有效场景，每条最多 400 次动作尝试。评测用官方 _result.txt、episodes.jsonl 和视频核对结果，费用统计取 budget.jsonl 的返回用量。probe 与正式评测目录隔离。RoboTwin 的成功标记为二元值，任务间的得分与 RoboDojo 分开报告。
+
+### RoboTwin 2.0 十任务对比
+
+任务和训练包校验值固定在 `configs/twin10.json`。使用与上节一致的环境、资产、模型和动作配置。每个任务单独解压官方 `dataset/<task>/aloha-agilex_clean_50.zip` 至 `$DATA/<task>`。三组共享同一条训练示范和官方评测器按种子 0 选取的第一个稳定场景。默认取 episode0。turn_switch 的 episode0 末端动作超限，按顺序取首尾动作均合格的 episode1，三组使用相同的替代示范。示范语言优先选择 seen 中第一条不指定左右的描述，找不到时用第一条有效描述。模型测试指令始终取自独立的评测场景。
+
+下例仅准备训练示范并做不调用模型的检查。TASK 取清单中的任务名，PACK 指向新的输出目录。
+
+```bash
+./lab twin-prepare "$RT" "$DATA/$TASK/aloha-agilex_clean_50" "$PACK/$TASK" --task "$TASK"
+for method in event_coverage uniform random; do
+  ROBOICL_RESULTS_ROOT="$RESULTS/$TASK/$method" ./lab twin "$TASK" --root "$RT" --pair --pack "$PACK/$TASK/$method" --probe
+done
+```
+
+每个方法选择 12 个两步窗口，首尾固定且动作不重叠。核对同一任务的三份 case 文件一致，确认 probe 的上移量、示范哈希和选窗种子，再按上节正式评测命令将任务、pack、结果目录和 EXPECT 替换为对应值。Random 仅用 42。每个任务每种方法一次，共 30 条，独立于 adjust_bottle 试跑。动作次数上限使用上游 _eval_step_limit.yml，开笔记本 700 步，叠积木和交接积木 800 步，其余 400 步。按官方二元成功标记汇总，并单列中断与 token 开销。

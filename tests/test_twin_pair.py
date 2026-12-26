@@ -60,3 +60,28 @@ def test_twin_gripper_deduplicates_short_moves_and_ignores_jitter():
     assert gripper_events([1, .98, .96, .98, .96, .99]) == []
     assert gripper_events([1, .95, .9, .9]) == [0, 1]
     assert gripper_events([0] * 140) == []
+
+
+def test_twin10_caption_uses_train_language_and_has_fallback():
+    import pytest
+    from twin_demo import training_caption
+
+    captions = ["Use the left arm", "Pick the bottle", "Turn it upright"]
+    assert training_caption("move_pillbottle_pad", captions) == captions[1]
+    assert training_caption("adjust_bottle", captions) == captions[2]
+    assert training_caption("handover_block", captions[:1]) == captions[0]
+    with pytest.raises(ValueError):
+        training_caption("click_bell", ["", "Press {object}"])
+
+
+def test_twin10_distinct_pinned_tasks():
+    import json
+    from pathlib import Path
+
+    spec = json.loads((Path(__file__).parents[1] / "configs/twin10.json").read_text())
+    assert spec["episode"] == 0 and len(spec["tasks"]) == 10
+    assert "adjust_bottle" not in spec["tasks"]
+    assert {k: v["episode"] for k, v in spec["tasks"].items() if "episode" in v} == {"turn_switch": 1}
+    assert len({t["oid"] for t in spec["tasks"].values()}) == 10
+    for task, src in spec["tasks"].items():
+        assert task.isidentifier() and src["size"] > 0 and len(bytes.fromhex(src["oid"])) == 32

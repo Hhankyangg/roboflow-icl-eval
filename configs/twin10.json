@@ -1,0 +1,50 @@
+{
+  "repo": "TianxingChen/RoboTwin2.0",
+  "revision": "3dc3b798668feb99ac61cc9086d84cbcc3d79186",
+  "episode": 0,
+  "robotwin": "11702113eb0ef07d57222e2de88770d020b925c5",
+  "curobo": "d64c4b005459db10c5dd867d8b30a87d5bda9bdb",
+  "tasks": {
+    "click_bell": {
+      "oid": "4b959d712791792a6dba9a97fa31d81cb4393acd39874470ee19070f8dbeb212",
+      "size": 139515715
+    },
+    "press_stapler": {
+      "oid": "233188b276f97b7c40cbf5e9ce44b5ccc223946eaa9013ee0df8ab9303c376f4",
+      "size": 213699969
+    },
+    "turn_switch": {
+      "oid": "e3af06581e4a89c0ef438453e6e3b2449aaee3d5f1ee812ac6866ced0e735cc4",
+      "size": 160462010,
+      "episode": 1
+    },
+    "open_laptop": {
+      "oid": "89407cff2389d80d8b2df9a9228775ccbebb7cf470e22704b9655d887d0ec4a3",
+      "size": 418553810
+    },
+    "beat_block_hammer": {
+      "oid": "a135ad233bdcffff65fb636780f95ec34abc36ccf2bd0ff26ab07c9c464cc6af",
+      "size": 229401324
+    },
+    "move_pillbottle_pad": {
+      "oid": "1fe168f8d156ab1ece9cb3bdf71542a24821bcd620408a04fd822e87c24bfaf0",
+      "size": 283878275
+    },
+    "stack_blocks_two": {
+      "oid": "49f0a3581142be4934b5e25cd9e315432315a069ba26e65318417ed691389ecd",
+      "size": 601634751
+    },
+    "handover_block": {
+      "oid": "7e9e7145c3f1a4093d7a24a44dc5c0b1af2ccc551c3bc8e50d7bdde824da4947",
+      "size": 546033461
+    },
+    "lift_pot": {
+      "oid": "17df35b8616e718bab334b0e518ab0bca68d8a1101554250f497262da2ec820f",
+      "size": 280277294
+    },
+    "pick_dual_bottles": {
+      "oid": "39de6dfd41d020933bc209c5b60479eaf3e45a1c6a5ed7debf7be41af6c52a42",
+      "size": 320663140
+    }
+  }
+}
