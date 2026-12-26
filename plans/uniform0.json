@@ -1,0 +1,13 @@
+{
+  "tasks": "available",
+  "methods": [
+    "uniform"
+  ],
+  "seeds": [
+    0
+  ],
+  "layouts": [
+    0
+  ],
+  "selection_seed": 42
+}

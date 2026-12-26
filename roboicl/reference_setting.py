@@ -8,6 +8,28 @@ from pathlib import Path
 from roboicl.paths import CODE
 
 
+PAPER_PATH = "configs/references/one_shot_j12_b12.json"
+GENERALIZATION_PATH = "configs/references/generalization_j12_b12.json"
+GENERALIZATION_TASKS = (
+    "stack_bowls",
+    "push_T",
+    "pack_objects_into_box",
+    "fold_clothes",
+    "hang_mugs",
+    "sweep_blocks",
+    "pour_liquid_into_cup",
+    "make_toast",
+    "arrange_largest_number",
+    "sort_nesting_dolls_by_size",
+    "store_laptop_and_headphones",
+    "stack_blocks",
+)
+
+
+def setting_for(task: str) -> str:
+    return GENERALIZATION_PATH if task in GENERALIZATION_TASKS else PAPER_PATH
+
+
 def load_reference_setting(path: str | Path) -> dict:
     manifest_path = Path(path)
     if not manifest_path.is_absolute():
@@ -21,7 +43,11 @@ def load_reference_setting(path: str | Path) -> dict:
         raise ValueError("Reference setting must declare zero_shot_tasks and one_shot_references")
     zero_names = [row["task"] for row in zero]
     ref_names = [row["task"] for row in refs]
-    if len(zero_names) != 8 or len(ref_names) != 22 or len(set(zero_names + ref_names)) != 30:
+    if value.get("extension") == "generalization_v1":
+        if (zero_names or tuple(ref_names) != GENERALIZATION_TASKS
+                or any(row.get("category") != "Generalization" for row in refs)):
+            raise ValueError("Expected the 12 reconstructed Generalization references")
+    elif len(zero_names) != 8 or len(ref_names) != 22 or len(set(zero_names + ref_names)) != 30:
         raise ValueError("Paper setting must contain 8 unique zero-shot and 22 unique one-shot tasks")
     chunks = value.get("train", {}).get("blocks_per_demonstration")
     anchors = value.get("live", {}).get("retained_blocks")

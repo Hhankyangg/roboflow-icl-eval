@@ -11,7 +11,7 @@ from dataclasses import replace
 
 from roboicl.paths import CODE, data_root
 from roboicl.config import reference_path, load_task
-from roboicl.reference_setting import load_reference_setting, reference_record
+from roboicl.reference_setting import load_reference_setting, reference_record, setting_for
 
 SETTING = "configs/references/one_shot_j12_b12.json"
 PAIRS = ("pair_random", "pair_knn", "pair_mmr")
@@ -116,7 +116,7 @@ def candidates(path, row, action_features=False):
 
 def refdir(task, method, seed):
     if method == "official":
-        row = reference_record(load_reference_setting(SETTING), task)
+        row = reference_record(load_reference_setting(setting_for(task)), task)
         return reference_path(data_root(), task, row["reference_horizon"], 12)
     return (
         data_root()
@@ -145,7 +145,7 @@ def prepare(task, methods, seed):
         methods = [m for m in methods if m not in PAIRS]
         if not methods:
             return
-    base = load_reference_setting(SETTING)
+    base = load_reference_setting(setting_for(task))
     base.pop("_path")
     row = reference_record(base, task)
     src = row["source"]

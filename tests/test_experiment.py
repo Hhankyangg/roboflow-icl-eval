@@ -287,3 +287,21 @@ def test_pair_pools_skip_invalid_initial_windows():
         episodes = locked_pool(task)["episodes"]
         assert [e["episode"] for e in episodes] == expected
         assert len({e["sha256"] for e in episodes}) == 4
+
+
+def test_generalization_extension():
+    from roboicl.reference_setting import load_reference_setting, reference_record
+
+    jobs = expand(read(CODE / "plans/generalization0.json"))
+    controls = expand(read(CODE / "plans/uniform0.json"))
+    assert len(set(jobs)) == len(jobs) == 108
+    assert len(set(controls)) == len(controls) == 21
+    assert not {j[0] for j in jobs}.intersection(j[0] for j in controls)
+    for task, seed, layout, method in jobs:
+        assert seed == layout == 0
+        if method == "official":
+            p = profile(task, method, 42, "https://example.org/responses", "m")
+            assert p["id"] == "reconstructed-generalization-v1"
+            row = reference_record(load_reference_setting(p["reference_setting"]), task)
+            assert row["category"] == "Generalization"
+            assert row["selected_action_starts"][0] == 0

@@ -169,3 +169,19 @@ done
 ```
 
 每个方法选择 12 个两步窗口，首尾固定且动作不重叠。核对同一任务的三份 case 文件一致，确认 probe 的上移量、示范哈希和选窗种子，再按上节正式评测命令将任务、pack、结果目录和 EXPECT 替换为对应值。Random 仅用 42。每个任务每种方法一次，共 30 条，独立于 adjust_bottle 试跑。动作次数上限使用上游 _eval_step_limit.yml，开笔记本 700 步，叠积木和交接积木 800 步，其余 400 步。按官方二元成功标记汇总，并单列中断与 token 开销。
+
+### Layout 0 follow-up
+
+Use `plans/uniform0.json` for the original 21 available single-demo tasks
+and `plans/generalization0.json` for 12 additional tasks × 9 methods.
+Both use the standard layout 0, evaluation seed 0 and selection seed 42.
+Run `./lab prepare PLAN` and `./lab dry PLAN` before paid runs.
+The Generalization plan maps the internal `official` slot to a **reconstructed**
+reference, separate from the published 22-task manifest. For each task we use
+the first TRAIN episode in index order with valid frame zero and 12 valid
+windows from `roboicl.reference.select_starts` at the configured horizon.
+All six single-demo conditions share that episode. The three two-demo methods
+share the first four TRAIN episodes with a valid initial window and use six
+windows per selected episode. See the versioned manifests under `configs/`.
+Uniform and reference windows can coincide. Independent runs with identical
+starts measure rollout variability and cannot establish a selection effect.

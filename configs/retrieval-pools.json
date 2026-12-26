@@ -520,6 +520,318 @@
         "sha256": "8c89bf273d457c49dab920408acec9de53a08075e5fdf09957c8ae0126f7a7f6",
         "size": 383062911
       }
+    ],
+    "stack_bowls": [
+      {
+        "episode": 0,
+        "repository_path": "data/RoboDojo/stack_bowls/arx_x5/data/episode_0000000.hdf5",
+        "sha256": "b583a31fdfbe565038579b1446c9d25a5c13b879fb700b92c6704564064c8a0c",
+        "size": 194563021
+      },
+      {
+        "episode": 1,
+        "repository_path": "data/RoboDojo/stack_bowls/arx_x5/data/episode_0000001.hdf5",
+        "sha256": "76528dfb17cb466c8d8c4f712e6f89e57783aa5e8ea96dd58146d8ab42236993",
+        "size": 334020311
+      },
+      {
+        "episode": 2,
+        "repository_path": "data/RoboDojo/stack_bowls/arx_x5/data/episode_0000002.hdf5",
+        "sha256": "2cf510a961759efb2e10c11368cd604fe8d30969fad2617714348474e5161b4b",
+        "size": 443196751
+      },
+      {
+        "episode": 3,
+        "repository_path": "data/RoboDojo/stack_bowls/arx_x5/data/episode_0000003.hdf5",
+        "sha256": "6859d58907a2fd0d501e91e48a52477cefc2ab7d9a8a25718906902b17ae91ad",
+        "size": 327476314
+      }
+    ],
+    "push_T": [
+      {
+        "episode": 0,
+        "repository_path": "data/RoboDojo/push_T/arx_x5/data/episode_0000000.hdf5",
+        "sha256": "bd4907829ffd6f26c16f099233224282e3f52284023ca7ec11af41a46d623966",
+        "size": 296260537
+      },
+      {
+        "episode": 1,
+        "repository_path": "data/RoboDojo/push_T/arx_x5/data/episode_0000001.hdf5",
+        "sha256": "3984f2223c4ac57946dd9cbf38c8457ebd9c5f80267583c9b406d1e410bd2a3f",
+        "size": 432310016
+      },
+      {
+        "episode": 2,
+        "repository_path": "data/RoboDojo/push_T/arx_x5/data/episode_0000002.hdf5",
+        "sha256": "c40012e5fae51ffb84f567ad5303ef40ddf2a26df5fade225f4f16013960b26d",
+        "size": 382605709
+      },
+      {
+        "episode": 3,
+        "repository_path": "data/RoboDojo/push_T/arx_x5/data/episode_0000003.hdf5",
+        "sha256": "ed724ba3aab9b4ffbed858382002cca6026de41da66a668e9fd9e1db5ae383f9",
+        "size": 188014017
+      }
+    ],
+    "pack_objects_into_box": [
+      {
+        "episode": 0,
+        "repository_path": "data/RoboDojo/pack_objects_into_box/arx_x5/data/episode_0000000.hdf5",
+        "sha256": "170bb151cadea1c235bf78f57a01b695c6f04941a47f9c1ad83868bcb03897aa",
+        "size": 1028429179
+      },
+      {
+        "episode": 1,
+        "repository_path": "data/RoboDojo/pack_objects_into_box/arx_x5/data/episode_0000001.hdf5",
+        "sha256": "c3f5f209f32545760b198a83684338eb881c59aff142a1f22835a25063a8d4a5",
+        "size": 887346637
+      },
+      {
+        "episode": 2,
+        "repository_path": "data/RoboDojo/pack_objects_into_box/arx_x5/data/episode_0000002.hdf5",
+        "sha256": "4d390d0135ca059b6abf61d2eebe9d82bad3e6de3bfa9255606f684bc6660a2d",
+        "size": 822668161
+      },
+      {
+        "episode": 3,
+        "repository_path": "data/RoboDojo/pack_objects_into_box/arx_x5/data/episode_0000003.hdf5",
+        "sha256": "a074d81db190d609f25b7acecab9e3c9825c44a79c6fff29d0feefd37007f18b",
+        "size": 836364266
+      }
+    ],
+    "fold_clothes": [
+      {
+        "episode": 0,
+        "repository_path": "data/RoboDojo/fold_clothes/arx_x5/data/episode_0000000.hdf5",
+        "sha256": "5a1fbba99a9f13900ec4439ba503674627335e28aeba6840223beb3e17cc93ac",
+        "size": 625657616
+      },
+      {
+        "episode": 1,
+        "repository_path": "data/RoboDojo/fold_clothes/arx_x5/data/episode_0000001.hdf5",
+        "sha256": "9c7ada4f69becfdd82e73f122fa3c2fa6aedf1a5c5031ec4fff550e0a1ee754a",
+        "size": 394604856
+      },
+      {
+        "episode": 2,
+        "repository_path": "data/RoboDojo/fold_clothes/arx_x5/data/episode_0000002.hdf5",
+        "sha256": "56604d1ae7142b2945baf4aa33e061d9f7f464383156d1d074c5f590bbc31cab",
+        "size": 270551221
+      },
+      {
+        "episode": 3,
+        "repository_path": "data/RoboDojo/fold_clothes/arx_x5/data/episode_0000003.hdf5",
+        "sha256": "23f6aab50efa81b8c973a8f186755e7a7b8d16ff222817a768661a260277c03b",
+        "size": 272055299
+      }
+    ],
+    "hang_mugs": [
+      {
+        "episode": 0,
+        "repository_path": "data/RoboDojo/hang_mugs/arx_x5/data/episode_0000000.hdf5",
+        "sha256": "99518ec85ba0551f205bb34053454eb06a6c0a030d228c1ed40e0f22b4d329b6",
+        "size": 450939099
+      },
+      {
+        "episode": 1,
+        "repository_path": "data/RoboDojo/hang_mugs/arx_x5/data/episode_0000001.hdf5",
+        "sha256": "92040a25d2d17f43d4e488d963306f17bf93367c0bad469a5adbdd29291de0c6",
+        "size": 519986885
+      },
+      {
+        "episode": 2,
+        "repository_path": "data/RoboDojo/hang_mugs/arx_x5/data/episode_0000002.hdf5",
+        "sha256": "daeb2a8ec3b8ad23b5e4a2caf2f72868a7dceb1fb1bf4a47de3404e92f970557",
+        "size": 773130079
+      },
+      {
+        "episode": 3,
+        "repository_path": "data/RoboDojo/hang_mugs/arx_x5/data/episode_0000003.hdf5",
+        "sha256": "7c8a730d12db00ea8efb7632b683131d34e20cf282ef42071c9515b10ce9ad61",
+        "size": 496269505
+      }
+    ],
+    "sweep_blocks": [
+      {
+        "episode": 0,
+        "repository_path": "data/RoboDojo/sweep_blocks/arx_x5/data/episode_0000000.hdf5",
+        "sha256": "bce5edd0c62c71c674c5b93b137f8feee03af7399480aa738d583c62e4f5f033",
+        "size": 694902372
+      },
+      {
+        "episode": 1,
+        "repository_path": "data/RoboDojo/sweep_blocks/arx_x5/data/episode_0000001.hdf5",
+        "sha256": "ec26db73fedafb4f12469c239cf9daccd0e925e472f51e30b58888417942e8c9",
+        "size": 874635745
+      },
+      {
+        "episode": 2,
+        "repository_path": "data/RoboDojo/sweep_blocks/arx_x5/data/episode_0000002.hdf5",
+        "sha256": "b21c7ba5a19b90a6dbe7f9227f25a6cdc074dde85db9c25ccc381754b952cbbb",
+        "size": 992920073
+      },
+      {
+        "episode": 3,
+        "repository_path": "data/RoboDojo/sweep_blocks/arx_x5/data/episode_0000003.hdf5",
+        "sha256": "cdfe47339b58a89e6f7e810dc704c5e1e7eb0968cc920c3a7f96a8a9713a5e61",
+        "size": 754378383
+      }
+    ],
+    "pour_liquid_into_cup": [
+      {
+        "episode": 0,
+        "repository_path": "data/RoboDojo/pour_liquid_into_cup/arx_x5/data/episode_0000000.hdf5",
+        "sha256": "72b5eff7a627c76917f3af0c501e7c2daa8259f6ea2734cfefade69b35dccd57",
+        "size": 154661616
+      },
+      {
+        "episode": 1,
+        "repository_path": "data/RoboDojo/pour_liquid_into_cup/arx_x5/data/episode_0000001.hdf5",
+        "sha256": "dec834c2b40011098dad716f8ca2d0feca97a023037e349c826c3cf5594710db",
+        "size": 177665485
+      },
+      {
+        "episode": 2,
+        "repository_path": "data/RoboDojo/pour_liquid_into_cup/arx_x5/data/episode_0000002.hdf5",
+        "sha256": "f696ab4649b1861245b038884754c5bf68d6ba863a82c86e9b202c992f61640b",
+        "size": 187835112
+      },
+      {
+        "episode": 3,
+        "repository_path": "data/RoboDojo/pour_liquid_into_cup/arx_x5/data/episode_0000003.hdf5",
+        "sha256": "a120361bd5ed9e3d9097473d19f9520473d2fb273c57a7bc9f1f3efb41304f26",
+        "size": 194226847
+      }
+    ],
+    "make_toast": [
+      {
+        "episode": 6,
+        "repository_path": "data/RoboDojo/make_toast/arx_x5/data/episode_0000006.hdf5",
+        "sha256": "749371faabfc192cd35cfc237560cb4e8f6ae4e5bf60d722c0810cf1820aaf93",
+        "size": 537830708
+      },
+      {
+        "episode": 8,
+        "repository_path": "data/RoboDojo/make_toast/arx_x5/data/episode_0000008.hdf5",
+        "sha256": "2e667b14d898544a822ac7b02d76f68efbf0217398985ea31dffef7f7cd3f296",
+        "size": 495684614
+      },
+      {
+        "episode": 10,
+        "repository_path": "data/RoboDojo/make_toast/arx_x5/data/episode_0000010.hdf5",
+        "sha256": "6eb7085cf779809641ba277a8d4a48aae00962b8258226920ceadaba5c707254",
+        "size": 580759966
+      },
+      {
+        "episode": 12,
+        "repository_path": "data/RoboDojo/make_toast/arx_x5/data/episode_0000012.hdf5",
+        "sha256": "d40555a2a69bdfdc924098ab38a886f96ad28b76353ffc9d060a606285aaec4e",
+        "size": 514519045
+      }
+    ],
+    "arrange_largest_number": [
+      {
+        "episode": 0,
+        "repository_path": "data/RoboDojo/arrange_largest_number/arx_x5/data/episode_0000000.hdf5",
+        "sha256": "f2b28192fe387d90d3d98c95b81f5d558584a2aef1634408fe7569bdd45cd87e",
+        "size": 573135362
+      },
+      {
+        "episode": 1,
+        "repository_path": "data/RoboDojo/arrange_largest_number/arx_x5/data/episode_0000001.hdf5",
+        "sha256": "e35c83509f1a86d48c6b53cb6a0440707c8992310c67dc63dc73008d90632c86",
+        "size": 508978178
+      },
+      {
+        "episode": 2,
+        "repository_path": "data/RoboDojo/arrange_largest_number/arx_x5/data/episode_0000002.hdf5",
+        "sha256": "04d995bc664305dcb5da779155449e9968b27a4fff1e1f3bdf0547814f9ffc63",
+        "size": 648940040
+      },
+      {
+        "episode": 3,
+        "repository_path": "data/RoboDojo/arrange_largest_number/arx_x5/data/episode_0000003.hdf5",
+        "sha256": "2d3f8b848bdcb304fa878f27b9e5930e013c3131468154c137233a8640cdeee7",
+        "size": 828878070
+      }
+    ],
+    "sort_nesting_dolls_by_size": [
+      {
+        "episode": 0,
+        "repository_path": "data/RoboDojo/sort_nesting_dolls_by_size/arx_x5/data/episode_0000000.hdf5",
+        "sha256": "38150185f44f8bc4505fbbcc9c66975070a257099c5cf70c39b2494205e93e2e",
+        "size": 742654694
+      },
+      {
+        "episode": 1,
+        "repository_path": "data/RoboDojo/sort_nesting_dolls_by_size/arx_x5/data/episode_0000001.hdf5",
+        "sha256": "8d215ba2edf3d63ace72963edaa1af743d53d812563bc103ba938e418b80a887",
+        "size": 921862731
+      },
+      {
+        "episode": 2,
+        "repository_path": "data/RoboDojo/sort_nesting_dolls_by_size/arx_x5/data/episode_0000002.hdf5",
+        "sha256": "b58ceb0dd5d1063f44c16531eaeaeb8ef1f35bbb3194703ddb21c702c908de05",
+        "size": 425629367
+      },
+      {
+        "episode": 3,
+        "repository_path": "data/RoboDojo/sort_nesting_dolls_by_size/arx_x5/data/episode_0000003.hdf5",
+        "sha256": "25191fa7f7e6e33619cfb5f218bdcf7e550f4c1e6b9c727a1a118aaedda3f272",
+        "size": 477209750
+      }
+    ],
+    "store_laptop_and_headphones": [
+      {
+        "episode": 0,
+        "repository_path": "data/RoboDojo/store_laptop_and_headphones/arx_x5/data/episode_0000000.hdf5",
+        "sha256": "3c58e9b07ec0d21ae0ad471484d4565c565fa685b95145dbb4b6c84ad6bbc9dc",
+        "size": 572087037
+      },
+      {
+        "episode": 2,
+        "repository_path": "data/RoboDojo/store_laptop_and_headphones/arx_x5/data/episode_0000002.hdf5",
+        "sha256": "08c0162d701ebbaafeca6e41d5e88fa3927d1af3256082b1d35136dd266099c0",
+        "size": 678045209
+      },
+      {
+        "episode": 4,
+        "repository_path": "data/RoboDojo/store_laptop_and_headphones/arx_x5/data/episode_0000004.hdf5",
+        "sha256": "366ace3323ef7dd25f13123a87cb9a5a890381bc114488411f66d5b219f5146d",
+        "size": 475591998
+      },
+      {
+        "episode": 5,
+        "repository_path": "data/RoboDojo/store_laptop_and_headphones/arx_x5/data/episode_0000005.hdf5",
+        "sha256": "c6e52d07acf0fd37cf960b061f0e32afa452d59cb8272037d25b66ac7a37928b",
+        "size": 472891035
+      }
+    ],
+    "stack_blocks": [
+      {
+        "episode": 0,
+        "repository_path": "data/RoboDojo/stack_blocks/arx_x5/data/episode_0000000.hdf5",
+        "sha256": "b5a7bca9b023ba6c65b3b81b52fbb2c0e87764cd8711be7f9a661fffd33a8cfc",
+        "size": 221559537
+      },
+      {
+        "episode": 1,
+        "repository_path": "data/RoboDojo/stack_blocks/arx_x5/data/episode_0000001.hdf5",
+        "sha256": "7169c78365248b83d091b0e38127e454362cd1059f562f9b5f904e05ff3f8775",
+        "size": 240735562
+      },
+      {
+        "episode": 3,
+        "repository_path": "data/RoboDojo/stack_blocks/arx_x5/data/episode_0000003.hdf5",
+        "sha256": "f08121cabeb10e92d1af7c2da14fff3353b709b746da36e89bf0e1f6bf6c7623",
+        "size": 236251573
+      },
+      {
+        "episode": 4,
+        "repository_path": "data/RoboDojo/stack_blocks/arx_x5/data/episode_0000004.hdf5",
+        "sha256": "107a0340837aefa8a98b7943a58541f6e5d357d8fd334ca7c4001c1242409893",
+        "size": 233153705
+      }
     ]
   },
   "excluded_initial_windows": {
@@ -528,6 +840,24 @@
       4
     ],
     "fill_egg_holder": [
+      2
+    ],
+    "make_toast": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      7,
+      9,
+      11
+    ],
+    "store_laptop_and_headphones": [
+      1,
+      3
+    ],
+    "stack_blocks": [
       2
     ]
   }

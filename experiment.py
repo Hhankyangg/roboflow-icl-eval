@@ -28,7 +28,7 @@ from prepare import (
 )
 from roboicl.paths import results_root
 from roboicl.retrieval_pool import locked_pool
-from roboicl.reference_setting import load_reference_setting
+from roboicl.reference_setting import GENERALIZATION_TASKS, load_reference_setting, setting_for
 from roboicl.policy.provider_compat import validate_endpoint
 
 
@@ -56,7 +56,7 @@ def expand(plan):
     if set(plan["methods"]) & set(PAIRS):
         for task in plan["tasks"]:
             locked_pool(task)
-    allowed = refs + opened if plan["methods"] == ["zero"] else refs
+    allowed = refs + opened if plan["methods"] == ["zero"] else refs + list(GENERALIZATION_TASKS)
     if set(plan["tasks"]) - set(allowed):
         raise ValueError("Unknown task or one-shot method requested on Open")
     return list(
@@ -86,6 +86,8 @@ def profile(task, method, seed, endpoint, model):
         raise ValueError("ROBOICL_HEAD_INTRINSICS must be runtime or robodojo")
     if calibration == "robodojo":
         p["harness_overrides"]["head_intrinsics"] = calibration
+    if method == "official" and task in GENERALIZATION_TASKS:
+        p.update(reference_setting=setting_for(task), id="reconstructed-generalization-v1")
     if method not in ("zero", "official"):
         p.update(
             reference_setting=str(refdir(task, method, seed) / "setting.json"),

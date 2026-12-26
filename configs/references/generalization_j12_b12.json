@@ -1,0 +1,336 @@
+{
+  "schema": "roboicl.reference_setting.v1",
+  "id": "reconstructed-generalization-v1",
+  "train": {
+    "shots": 1,
+    "blocks_per_demonstration": 12,
+    "selector": "roboicl.reference.select_starts (reconstructed)",
+    "implementation": "roboicl.reference.select_starts"
+  },
+  "live": {
+    "retained_blocks": 12,
+    "selector": "Eleven fixed, uniformly spaced time anchors retain the first complete interaction crossing each anchor; the twelfth slot retains the latest complete interaction.",
+    "implementation": "roboicl.policy.trajectory_memory.LiveTrajectoryMemory"
+  },
+  "source_repository": {
+    "repo_id": "RoboDojo-Benchmark/RoboDojo",
+    "revision": "7289160159f99f9a65d3dc56921b053e14676326",
+    "note": "First eligible TRAIN episode in ascending order using select_starts with both endpoints and the task action bounds."
+  },
+  "zero_shot_tasks": [],
+  "one_shot_references": [
+    {
+      "task": "stack_bowls",
+      "category": "Generalization",
+      "reference_horizon": 15,
+      "source": {
+        "total_frames": 366,
+        "sha256": "76528dfb17cb466c8d8c4f712e6f89e57783aa5e8ea96dd58146d8ab42236993",
+        "install_path": "runtime-data/stack_bowls/train/episode_0000001.hdf5",
+        "episode": 1,
+        "repository_path": "data/RoboDojo/stack_bowls/arx_x5/data/episode_0000001.hdf5"
+      },
+      "selected_action_starts": [
+        0,
+        32,
+        64,
+        95,
+        127,
+        159,
+        191,
+        223,
+        255,
+        286,
+        318,
+        350
+      ]
+    },
+    {
+      "task": "push_T",
+      "category": "Generalization",
+      "reference_horizon": 10,
+      "source": {
+        "total_frames": 359,
+        "sha256": "bd4907829ffd6f26c16f099233224282e3f52284023ca7ec11af41a46d623966",
+        "install_path": "runtime-data/push_T/train/episode_0000000.hdf5",
+        "episode": 0,
+        "repository_path": "data/RoboDojo/push_T/arx_x5/data/episode_0000000.hdf5"
+      },
+      "selected_action_starts": [
+        0,
+        32,
+        63,
+        95,
+        127,
+        158,
+        190,
+        221,
+        253,
+        285,
+        316,
+        348
+      ]
+    },
+    {
+      "task": "pack_objects_into_box",
+      "category": "Generalization",
+      "reference_horizon": 20,
+      "source": {
+        "total_frames": 1156,
+        "sha256": "170bb151cadea1c235bf78f57a01b695c6f04941a47f9c1ad83868bcb03897aa",
+        "install_path": "runtime-data/pack_objects_into_box/train/episode_0000000.hdf5",
+        "episode": 0,
+        "repository_path": "data/RoboDojo/pack_objects_into_box/arx_x5/data/episode_0000000.hdf5"
+      },
+      "selected_action_starts": [
+        0,
+        103,
+        206,
+        310,
+        413,
+        516,
+        619,
+        722,
+        825,
+        929,
+        1032,
+        1135
+      ]
+    },
+    {
+      "task": "fold_clothes",
+      "category": "Generalization",
+      "reference_horizon": 10,
+      "source": {
+        "total_frames": 300,
+        "sha256": "5a1fbba99a9f13900ec4439ba503674627335e28aeba6840223beb3e17cc93ac",
+        "install_path": "runtime-data/fold_clothes/train/episode_0000000.hdf5",
+        "episode": 0,
+        "repository_path": "data/RoboDojo/fold_clothes/arx_x5/data/episode_0000000.hdf5"
+      },
+      "selected_action_starts": [
+        0,
+        26,
+        49,
+        79,
+        108,
+        131,
+        151,
+        184,
+        210,
+        236,
+        263,
+        289
+      ]
+    },
+    {
+      "task": "hang_mugs",
+      "category": "Generalization",
+      "reference_horizon": 15,
+      "source": {
+        "total_frames": 512,
+        "sha256": "99518ec85ba0551f205bb34053454eb06a6c0a030d228c1ed40e0f22b4d329b6",
+        "install_path": "runtime-data/hang_mugs/train/episode_0000000.hdf5",
+        "episode": 0,
+        "repository_path": "data/RoboDojo/hang_mugs/arx_x5/data/episode_0000000.hdf5"
+      },
+      "selected_action_starts": [
+        0,
+        45,
+        90,
+        135,
+        180,
+        225,
+        271,
+        316,
+        361,
+        406,
+        451,
+        496
+      ]
+    },
+    {
+      "task": "sweep_blocks",
+      "category": "Generalization",
+      "reference_horizon": 15,
+      "source": {
+        "total_frames": 985,
+        "sha256": "ec26db73fedafb4f12469c239cf9daccd0e925e472f51e30b58888417942e8c9",
+        "install_path": "runtime-data/sweep_blocks/train/episode_0000001.hdf5",
+        "episode": 1,
+        "repository_path": "data/RoboDojo/sweep_blocks/arx_x5/data/episode_0000001.hdf5"
+      },
+      "selected_action_starts": [
+        0,
+        88,
+        176,
+        264,
+        352,
+        440,
+        529,
+        617,
+        705,
+        793,
+        881,
+        969
+      ]
+    },
+    {
+      "task": "pour_liquid_into_cup",
+      "category": "Generalization",
+      "reference_horizon": 5,
+      "source": {
+        "total_frames": 176,
+        "sha256": "72b5eff7a627c76917f3af0c501e7c2daa8259f6ea2734cfefade69b35dccd57",
+        "install_path": "runtime-data/pour_liquid_into_cup/train/episode_0000000.hdf5",
+        "episode": 0,
+        "repository_path": "data/RoboDojo/pour_liquid_into_cup/arx_x5/data/episode_0000000.hdf5"
+      },
+      "selected_action_starts": [
+        0,
+        15,
+        31,
+        46,
+        62,
+        77,
+        93,
+        108,
+        124,
+        139,
+        155,
+        170
+      ]
+    },
+    {
+      "task": "make_toast",
+      "category": "Generalization",
+      "reference_horizon": 20,
+      "source": {
+        "total_frames": 513,
+        "sha256": "749371faabfc192cd35cfc237560cb4e8f6ae4e5bf60d722c0810cf1820aaf93",
+        "install_path": "runtime-data/make_toast/train/episode_0000006.hdf5",
+        "episode": 6,
+        "repository_path": "data/RoboDojo/make_toast/arx_x5/data/episode_0000006.hdf5"
+      },
+      "selected_action_starts": [
+        0,
+        45,
+        89,
+        134,
+        179,
+        224,
+        268,
+        306,
+        358,
+        403,
+        447,
+        492
+      ]
+    },
+    {
+      "task": "arrange_largest_number",
+      "category": "Generalization",
+      "reference_horizon": 15,
+      "source": {
+        "total_frames": 578,
+        "sha256": "f2b28192fe387d90d3d98c95b81f5d558584a2aef1634408fe7569bdd45cd87e",
+        "install_path": "runtime-data/arrange_largest_number/train/episode_0000000.hdf5",
+        "episode": 0,
+        "repository_path": "data/RoboDojo/arrange_largest_number/arx_x5/data/episode_0000000.hdf5"
+      },
+      "selected_action_starts": [
+        0,
+        51,
+        102,
+        144,
+        207,
+        255,
+        307,
+        358,
+        409,
+        460,
+        511,
+        562
+      ]
+    },
+    {
+      "task": "sort_nesting_dolls_by_size",
+      "category": "Generalization",
+      "reference_horizon": 15,
+      "source": {
+        "total_frames": 748,
+        "sha256": "38150185f44f8bc4505fbbcc9c66975070a257099c5cf70c39b2494205e93e2e",
+        "install_path": "runtime-data/sort_nesting_dolls_by_size/train/episode_0000000.hdf5",
+        "episode": 0,
+        "repository_path": "data/RoboDojo/sort_nesting_dolls_by_size/arx_x5/data/episode_0000000.hdf5"
+      },
+      "selected_action_starts": [
+        0,
+        67,
+        133,
+        200,
+        266,
+        333,
+        399,
+        458,
+        532,
+        599,
+        665,
+        732
+      ]
+    },
+    {
+      "task": "store_laptop_and_headphones",
+      "category": "Generalization",
+      "reference_horizon": 15,
+      "source": {
+        "total_frames": 550,
+        "sha256": "3c58e9b07ec0d21ae0ad471484d4565c565fa685b95145dbb4b6c84ad6bbc9dc",
+        "install_path": "runtime-data/store_laptop_and_headphones/train/episode_0000000.hdf5",
+        "episode": 0,
+        "repository_path": "data/RoboDojo/store_laptop_and_headphones/arx_x5/data/episode_0000000.hdf5"
+      },
+      "selected_action_starts": [
+        0,
+        49,
+        97,
+        146,
+        194,
+        243,
+        291,
+        347,
+        388,
+        437,
+        485,
+        534
+      ]
+    },
+    {
+      "task": "stack_blocks",
+      "category": "Generalization",
+      "reference_horizon": 10,
+      "source": {
+        "total_frames": 267,
+        "sha256": "b5a7bca9b023ba6c65b3b81b52fbb2c0e87764cd8711be7f9a661fffd33a8cfc",
+        "install_path": "runtime-data/stack_blocks/train/episode_0000000.hdf5",
+        "episode": 0,
+        "repository_path": "data/RoboDojo/stack_blocks/arx_x5/data/episode_0000000.hdf5"
+      },
+      "selected_action_starts": [
+        0,
+        23,
+        49,
+        70,
+        93,
+        116,
+        140,
+        159,
+        186,
+        215,
+        233,
+        256
+      ]
+    }
+  ],
+  "extension": "generalization_v1"
+}

@@ -10,7 +10,7 @@ import h5py
 from PIL import Image
 
 from prepare import (
-    SETTING,
+    setting_for,
     candidates,
     data_root,
     load_reference_setting,
@@ -73,7 +73,7 @@ def source_for(item, pool):
 
 def pairs(task, methods, seed):
     pool = locked_pool(task)
-    row = reference_record(load_reference_setting(SETTING), task)
+    row = reference_record(load_reference_setting(setting_for(task)), task)
     h = row["reference_horizon"]
     choices, children = [], {}
     with tempfile.TemporaryDirectory() as scratch:

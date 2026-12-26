@@ -19,7 +19,7 @@ if str(CODE) not in sys.path:
 
 from roboicl.config import reference_path
 from roboicl.reference import build, verify
-from roboicl.reference_setting import load_reference_setting, reference_record
+from roboicl.reference_setting import load_reference_setting, reference_record, setting_for
 
 
 def file_sha256(path: Path) -> str:
@@ -37,7 +37,7 @@ def main() -> int:
     parser.add_argument("--endpoint", default=os.environ.get("HF_ENDPOINT", "https://huggingface.co"))
     args = parser.parse_args()
 
-    setting = load_reference_setting("configs/references/one_shot_j12_b12.json")
+    setting = load_reference_setting(setting_for(args.task))
     row = reference_record(setting, args.task)
     repository = setting["source_repository"]
     source_revision = row["source"].get("repository_revision", json.loads((CODE / "configs/data.lock.json").read_text())["assets"]["revision"])
