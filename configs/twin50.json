@@ -1,0 +1,210 @@
+{
+  "repo": "TianxingChen/RoboTwin2.0",
+  "revision": "3dc3b798668feb99ac61cc9086d84cbcc3d79186",
+  "episode": 0,
+  "robotwin": "11702113eb0ef07d57222e2de88770d020b925c5",
+  "curobo": "d64c4b005459db10c5dd867d8b30a87d5bda9bdb",
+  "tasks": {
+    "click_bell": {
+      "oid": "4b959d712791792a6dba9a97fa31d81cb4393acd39874470ee19070f8dbeb212",
+      "size": 139515715
+    },
+    "press_stapler": {
+      "oid": "233188b276f97b7c40cbf5e9ce44b5ccc223946eaa9013ee0df8ab9303c376f4",
+      "size": 213699969
+    },
+    "turn_switch": {
+      "oid": "e3af06581e4a89c0ef438453e6e3b2449aaee3d5f1ee812ac6866ced0e735cc4",
+      "size": 160462010,
+      "episode": 1
+    },
+    "open_laptop": {
+      "oid": "89407cff2389d80d8b2df9a9228775ccbebb7cf470e22704b9655d887d0ec4a3",
+      "size": 418553810
+    },
+    "beat_block_hammer": {
+      "oid": "a135ad233bdcffff65fb636780f95ec34abc36ccf2bd0ff26ab07c9c464cc6af",
+      "size": 229401324
+    },
+    "move_pillbottle_pad": {
+      "oid": "1fe168f8d156ab1ece9cb3bdf71542a24821bcd620408a04fd822e87c24bfaf0",
+      "size": 283878275
+    },
+    "stack_blocks_two": {
+      "oid": "49f0a3581142be4934b5e25cd9e315432315a069ba26e65318417ed691389ecd",
+      "size": 601634751
+    },
+    "handover_block": {
+      "oid": "7e9e7145c3f1a4093d7a24a44dc5c0b1af2ccc551c3bc8e50d7bdde824da4947",
+      "size": 546033461
+    },
+    "lift_pot": {
+      "oid": "17df35b8616e718bab334b0e518ab0bca68d8a1101554250f497262da2ec820f",
+      "size": 280277294
+    },
+    "pick_dual_bottles": {
+      "oid": "39de6dfd41d020933bc209c5b60479eaf3e45a1c6a5ed7debf7be41af6c52a42",
+      "size": 320663140
+    },
+    "adjust_bottle": {
+      "size": 298659710,
+      "oid": "5554b6b30e37c6ed2f0bbc48079e8ad79d9512e9d4f910a5e71b0d5ad8fbe50e"
+    },
+    "blocks_ranking_rgb": {
+      "oid": "3752a61e42081ce64e3d3d76b5634836904bced29007b6cec8f3bfa12b4d6387",
+      "size": 927813070
+    },
+    "blocks_ranking_size": {
+      "oid": "da55764f0b61a0a4ba2ddb6b6cf8577b96246937bb3621d6d3eace8842ac51e8",
+      "size": 887903544
+    },
+    "click_alarmclock": {
+      "oid": "65f6ca24635e9937f84b441ad66cf585a330e5664035a14dc98b58348a85dca1",
+      "size": 169381564
+    },
+    "dump_bin_bigbin": {
+      "oid": "0b6725f856465167ad33efe94612294f2645bce86e8ad5734ab0e72f5b4824ab",
+      "size": 436498168
+    },
+    "grab_roller": {
+      "oid": "e35c8c68022ef07517d50418e7281ec054581aaf01fce65b2a64dc7642c78f9b",
+      "size": 222454332
+    },
+    "handover_mic": {
+      "oid": "7573da11ab08822daa3e94559081f327a887e8eb293e13cabd639a6064df70dc",
+      "size": 412495381
+    },
+    "move_can_pot": {
+      "oid": "fbf5231c5be71405364b09ed718cfca1e07a6509f6d1a801f5922516da0ade09",
+      "size": 312581958
+    },
+    "move_playingcard_away": {
+      "oid": "911a26e767ed4fe2d5d5ff3a729d16a07ffd32ed0bb2fae23873fd8bb977600b",
+      "size": 238198663
+    },
+    "move_stapler_pad": {
+      "oid": "775a4932559327339b0bb7fa8ff6fd136dbcf5c9e1d495a6e9f0334fbe494527",
+      "size": 286330480
+    },
+    "hanging_mug": {
+      "oid": "d854cbe1e70563417a05bffc9295e3b46e993287e43294f9575a5d4cbf8d2b09",
+      "size": 735324234
+    },
+    "open_microwave": {
+      "oid": "8cf14879560849a76738fb05a1842608fe79831efac625b81aa4c886edeff132",
+      "size": 982663234
+    },
+    "pick_diverse_bottles": {
+      "oid": "95e6527af4857cd6141047cadf39105ca6f917601ac26e08ff54d8d6589147a4",
+      "size": 327815050
+    },
+    "place_a2b_left": {
+      "oid": "e7aad39683853ac31c605c7b8317576eaae8927c183e84d62428c29c9f44a465",
+      "size": 311043880
+    },
+    "place_a2b_right": {
+      "oid": "ecf2f3ee62973220b23c8cd8bf2c3301f1c116f745b3df615760fa378767eac2",
+      "size": 302808692
+    },
+    "place_bread_basket": {
+      "oid": "f5730c4cc254601dbfdbbc55fe91c8f62bcf3c52011939fe60b4f5bf9a4b156a",
+      "size": 650985692
+    },
+    "place_bread_skillet": {
+      "oid": "f0570822c1286b7610a3bec1018f421548df0002c98b9392a0f809cf5245cfb3",
+      "size": 394729396
+    },
+    "place_can_basket": {
+      "oid": "5972dcde682e9395f16c8fd407b8ab38627d5378ea2a01c4944b4b16436e1a4d",
+      "size": 679970104
+    },
+    "place_cans_plasticbox": {
+      "oid": "e09f4b7278872e8785d55efc0613d4d2bc1e5655731dcc9e0a7d084288785f8f",
+      "size": 848656844
+    },
+    "place_container_plate": {
+      "oid": "bb6a7191530f69f1bdc5d4b7d0643b89a4fbb769f0fbdc256ae1e0bc590f66f2",
+      "size": 286764000
+    },
+    "place_dual_shoes": {
+      "oid": "0cdb0e5c03a30332c928cce1c430a21da8248adc01608706487709283168f703",
+      "size": 627881534
+    },
+    "place_empty_cup": {
+      "oid": "e397359cdc7b19cace5efd766fabe15e549c6722c9b90f854915198258c24fac",
+      "size": 300192138
+    },
+    "place_fan": {
+      "oid": "4b458e951402b50e8006ac10b63a8e3e5eec002e7b67e40b12ee30736b9694ff",
+      "size": 314130763
+    },
+    "place_burger_fries": {
+      "oid": "23ebeffcb668e55ef6d560a169c3a68032017a080a8228d97da57538844de0b1",
+      "size": 689932579
+    },
+    "place_mouse_pad": {
+      "oid": "2e20e01f599e547579e82b5667a289111e523bb526951b60d06678f6a015696f",
+      "size": 264860850
+    },
+    "place_object_basket": {
+      "oid": "76518a717756589fc6787741e83dff24c6467e4506de8f7c5994008765f094d2",
+      "size": 635212427
+    },
+    "place_object_scale": {
+      "oid": "a4a1bcf424a36026a27a67dee7c544f1e4245bee4f4cfab939b730c94812da8a",
+      "size": 287992209
+    },
+    "place_object_stand": {
+      "oid": "4fd24a6e29b63149b4c5c1598cb16dccb25514acb60666ec457bcd174ab60c3d",
+      "size": 283279837
+    },
+    "place_phone_stand": {
+      "oid": "745a98306a28fd5e112388489b1973c43b9bb9946233c7ab4f1e40c6d1b5d065",
+      "size": 255542392
+    },
+    "place_shoe": {
+      "oid": "56389d47bc4df90a40a3f0648ef4f1e48beda1d15386ee03c8586227809e29db",
+      "size": 397873892
+    },
+    "put_bottles_dustbin": {
+      "oid": "ca3e2620150854946bf07c8fe5f4d148d77b0d988bc3586683ea3c185de57b23",
+      "size": 1644675302
+    },
+    "put_object_cabinet": {
+      "oid": "07aae71f44276920851a57d19a5864df468c758ff17ed7256e501bf2107ed6e9",
+      "size": 711701227
+    },
+    "rotate_qrcode": {
+      "oid": "81d80f668fbd0af6f79428593bfc2a9d5f59445cfbf91009ff4cf8e5fd5898fa",
+      "size": 276321846
+    },
+    "scan_object": {
+      "oid": "3908e3d03f08ceaf800a8754ed39abfe8186d1ef3797be9b0c58fe6010d613bf",
+      "size": 417482645
+    },
+    "shake_bottle": {
+      "oid": "dc5b09dc2c1cb932bd60722d4f8295b4d89d3703ae5e4020f17318e3da730e36",
+      "size": 427689943
+    },
+    "shake_bottle_horizontally": {
+      "oid": "605c099234ba3a1f471fce6d5339adc8ff816e926cac2ce782579af1f3ab555d",
+      "size": 483114791
+    },
+    "stack_blocks_three": {
+      "oid": "d8b3de21979e1a89b1f8b4dbc9d95ea9622e66c1db62c4d6736be996976b0a90",
+      "size": 950507257
+    },
+    "stack_bowls_three": {
+      "oid": "46ecebaaa1828c7f4c941a6761324cf445c7a66e91161d6fbf13c43a214c26ea",
+      "size": 1018303066
+    },
+    "stack_bowls_two": {
+      "oid": "e3fbb78738e195387a14e80cdfd7270db4743271a951400be2a21e8ecddb9f9a",
+      "size": 622234585
+    },
+    "stamp_seal": {
+      "oid": "f23fa7187f4d95f0498a9cd273acead4bcca6ecefc98c602d0ba9b2995520141",
+      "size": 264588288
+    }
+  }
+}

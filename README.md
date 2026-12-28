@@ -185,3 +185,9 @@ share the first four TRAIN episodes with a valid initial window and use six
 windows per selected episode. See the versioned manifests under `configs/`.
 Uniform and reference windows can coincide. Independent runs with identical
 starts measure rollout variability and cannot establish a selection effect.
+
+### RoboTwin 2.0 全任务单场景对比
+
+`configs/twin50.json` 固定 50 个任务及 ALOHA-AgileX clean 训练压缩包的版本、长度和 SHA-256。沿用十任务设置和准备命令。按训练编号从小到大选择首条通过首尾动作检查且能提供足量窗口的示范，记录文件名和校验值。每种方法使用同一条训练示范。旧任务沿用已锁定的示范和评测场景，adjust_bottle 只取修复版 Event Coverage、Uniform 和 Random 42。
+
+共 150 个任务与方法组合。每个任务在 demo_clean 下测试一个通过专家检查的场景，使用默认 seen 指令。每个新任务先执行不调用模型的探测，正式评测的三组均通过 --expect 核验任务、种子、指令和动作类型。临时错误最多重试两次。中断保留日志并从有效分母中排除。按三组均有官方判分的任务做配对比较。本设置是单示范选窗实验，未覆盖官方榜单每任务每场景 100 次的 Clean 与 Randomized 双场景测试。

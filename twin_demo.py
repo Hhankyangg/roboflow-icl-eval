@@ -170,7 +170,7 @@ def prepare(root, demo, output, task="adjust_bottle", episode=0):
         pool = [x for x, _ in items]
         rows = {x.start:a for x,a in items}
         print("eligible",len(pool),"of",n-H,"events",sum(w.event_score for w in pool))
-        if pool[0].start != 0 or pool[-1].stop != n-1:
+        if not pool or pool[0].start != 0 or pool[-1].stop != n-1:
             raise ValueError("Need valid start and terminal anchors")
         for folder_name, method, seed in (
             ("event_coverage", "event_coverage", 42),
@@ -211,15 +211,40 @@ def prepare(root, demo, output, task="adjust_bottle", episode=0):
             print(folder_name, starts,provenance["events"])
 
 
+def prepare_first_valid(root, demo, output, task, start=0):
+    """Pick the first eligible TRAIN trajectory before any policy evaluation."""
+    import tempfile
+
+    if output.exists():
+        raise FileExistsError(output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    for episode in range(start, 50):
+        with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
+            staged = Path(tmp) / "contexts"
+            try:
+                prepare(root, demo, staged, task=task, episode=episode)
+            except ValueError as exc:
+                if str(exc) not in ("Need valid start and terminal anchors",
+                                    "No usable TRAIN description",
+                                    "not enough eligible action windows"):
+                    raise
+                print("Ineligible TRAIN", task, episode, str(exc))
+                continue
+            staged.rename(output)
+            print("Selected TRAIN", task, episode)
+            return episode
+    raise ValueError(f"No eligible TRAIN episode for {task}")
+
+
 if __name__ == "__main__":
     import argparse
 
     parser = argparse.ArgumentParser(description="Prepare a RoboTwin task from aloha-agilex_clean_50")
     for key in ["root", "demo", "output"]:
         parser.add_argument(key, type=Path)
-    spec = json.loads((Path(__file__).parent / "configs/twin10.json").read_text())
+    spec = json.loads((Path(__file__).parent / "configs/twin50.json").read_text())
     tasks = spec["tasks"]
-    parser.add_argument("--task", choices=["adjust_bottle", *tasks], default="adjust_bottle")
+    parser.add_argument("--task", choices=list(tasks), default="adjust_bottle")
     args = parser.parse_args()
     episode = tasks.get(args.task, {}).get("episode", spec["episode"])
-    prepare(args.root.resolve(), args.demo.resolve(), args.output.resolve(), task=args.task, episode=episode)
+    prepare_first_valid(args.root.resolve(), args.demo.resolve(), args.output.resolve(), args.task, episode)

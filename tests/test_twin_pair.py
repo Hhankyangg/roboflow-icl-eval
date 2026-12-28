@@ -85,3 +85,27 @@ def test_twin10_distinct_pinned_tasks():
     assert len({t["oid"] for t in spec["tasks"].values()}) == 10
     for task, src in spec["tasks"].items():
         assert task.isidentifier() and src["size"] > 0 and len(bytes.fromhex(src["oid"])) == 32
+
+
+def test_twin50_first_valid_train_is_atomic(tmp_path, monkeypatch):
+    import twin_demo
+    from pathlib import Path
+    import json
+
+    spec = json.loads((Path(__file__).parents[1] / "configs/twin50.json").read_text())
+    assert len(spec["tasks"]) == 50
+    assert len({src["oid"] for src in spec["tasks"].values()}) == 50
+    tried = []
+
+    def fixture(root, demo, folder, task, episode):
+        tried.append(episode)
+        folder.mkdir()
+        (folder / f"episode{episode}").touch()
+        if episode == 0:
+            raise ValueError("Need valid start and terminal anchors")
+
+    monkeypatch.setattr(twin_demo, "prepare", fixture)
+    out = tmp_path / "pack"
+    assert twin_demo.prepare_first_valid(None, None, out, "turn_switch") == 1
+    assert tried == [0, 1]
+    assert list(out.iterdir()) == [out / "episode1"]
