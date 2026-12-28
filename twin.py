@@ -272,7 +272,20 @@ def main():
     config = evaluator.parse_args()
     config.update(action_type="ee")
     if args.pair:
-        config["max_seed_attempts"] = 5
+        config["max_seed_attempts"] = 50
+        if expected:
+            # Expert planning may reject a different earlier seed on another
+            # launch. Recheck the exact probe seed and never roll forward.
+            original_eval = evaluator.eval_remote_policy
+
+            def paired_eval(task_name, task_env, task_args, model_client, st_seed, **kwargs):
+                seed = expected["seed"]
+                if type(seed) is not int or not st_seed <= seed < st_seed + 50:
+                    raise ValueError("Invalid probe seed")
+                return original_eval(task_name, task_env, task_args, model_client, seed, **kwargs)
+
+            config["max_seed_attempts"] = 1
+            evaluator.eval_remote_policy = paired_eval
     (out / "protocol.json").write_text(
         json.dumps(
             dict(
